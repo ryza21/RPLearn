@@ -79,7 +79,7 @@ export default function FinalExamPage({
   const answeredPercent = questions.length
     ? (answeredCount / questions.length) * 100
     : 0;
-  const questionPageSize = 15;
+  const questionPageSize = 10;
   const questionPageStart = Math.floor(currentQuestionIndex / questionPageSize) * questionPageSize;
   const visibleQuestions = questions.slice(
     questionPageStart,
