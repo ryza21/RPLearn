@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { publishNotificationEvent } from '../services/notificationStreamService.js';
 
 /**
  * Daftar notifikasi milik pengguna yang sedang login + jumlah belum dibaca
@@ -68,6 +69,11 @@ export async function markNotificationRead(req, res, next) {
       });
     }
 
+    publishNotificationEvent(userId, 'notification', {
+      action: 'read',
+      id: result.rows[0].id,
+    });
+
     res.status(200).json({
       success: true,
       status: 'success',
@@ -93,6 +99,10 @@ export async function markAllNotificationsRead(req, res, next) {
        WHERE user_id = $1 AND is_read = false`,
       [userId]
     );
+
+    if (result.rowCount > 0) {
+      publishNotificationEvent(userId, 'notification', { action: 'read-all' });
+    }
 
     res.status(200).json({
       success: true,

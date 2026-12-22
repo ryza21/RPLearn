@@ -7,9 +7,16 @@ import { env } from '../config/env.js';
 const ALLOWED_MIME_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 const ALLOWED_EXTENSIONS = new Set(['.pdf', '.jpg', '.jpeg', '.png']);
 const MAX_FILE_SIZE_BYTES = env.MAX_IDENTITY_DOC_SIZE_MB * 1024 * 1024;
+const PROFILE_AVATAR_TYPES = new Map([
+  ['image/jpeg', new Set(['.jpg', '.jpeg'])],
+  ['image/png', new Set(['.png'])],
+  ['image/webp', new Set(['.webp'])],
+]);
+const MAX_PROFILE_AVATAR_SIZE_BYTES = env.MAX_PROFILE_AVATAR_SIZE_MB * 1024 * 1024;
 
 // Pastikan direktori penyimpanan privat tersedia (di luar folder public)
 fs.mkdirSync(env.PRIVATE_UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(env.PROFILE_AVATAR_DIR, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -43,6 +50,32 @@ const multerUpload = multer({
   },
 });
 
+const profileAvatarUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      fs.mkdirSync(env.PROFILE_AVATAR_DIR, { recursive: true });
+      cb(null, env.PROFILE_AVATAR_DIR);
+    },
+    filename: (_req, file, cb) => {
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      cb(null, `avatar_${crypto.randomUUID()}${ext}`);
+    },
+  }),
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (!PROFILE_AVATAR_TYPES.get(file.mimetype)?.has(ext)) {
+      const err = new Error('Foto profil harus berformat JPG, PNG, atau WebP.');
+      err.status = 400;
+      return cb(err, false);
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: MAX_PROFILE_AVATAR_SIZE_BYTES,
+    files: 1,
+  },
+});
+
 /**
  * Validasi magic bytes (file signature) untuk mencegah malicious file upload / MIME spoofing
  */
@@ -72,6 +105,34 @@ function hasValidMagicBytes(filePath, mimeType) {
         buffer[5] === 0x0a &&
         buffer[6] === 0x1a &&
         buffer[7] === 0x0a
+      );
+    }
+    return false;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function hasValidAvatarMagicBytes(filePath, mimeType) {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(12);
+    const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
+
+    if (mimeType === 'image/jpeg') {
+      return bytesRead >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    }
+    if (mimeType === 'image/png') {
+      return (
+        bytesRead >= 8
+        && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      );
+    }
+    if (mimeType === 'image/webp') {
+      return (
+        bytesRead >= 12
+        && buffer.subarray(0, 4).toString('ascii') === 'RIFF'
+        && buffer.subarray(8, 12).toString('ascii') === 'WEBP'
       );
     }
     return false;
@@ -132,6 +193,40 @@ export function uploadIdentityDocument(req, res, next) {
   });
 }
 
+export function uploadProfileAvatar(req, res, next) {
+  profileAvatarUpload.single('avatar')(req, res, (err) => {
+    if (err) {
+      const isFileTooLarge = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE';
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: isFileTooLarge
+          ? `Ukuran foto profil maksimal ${env.MAX_PROFILE_AVATAR_SIZE_MB} MB.`
+          : err.message || 'Gagal mengunggah foto profil.',
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Pilih foto profil terlebih dahulu.',
+      });
+    }
+
+    if (!hasValidAvatarMagicBytes(req.file.path, req.file.mimetype)) {
+      safeUnlinkFile(req.file.path);
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Isi foto profil tidak valid atau format file tidak sesuai.',
+      });
+    }
+
+    next();
+  });
+}
+
 export function getPrivateDocumentFullPath(filename) {
   // Path traversal protection: hanya izinkan basename murni
   const safeName = path.basename(String(filename || ''));
@@ -140,4 +235,12 @@ export function getPrivateDocumentFullPath(filename) {
     return null;
   }
   return resolved;
+}
+
+export function deleteProfileAvatarFile(avatarUrl) {
+  const match = /^\/uploads\/avatars\/(avatar_[\w-]+\.(?:jpg|jpeg|png|webp))$/.exec(
+    String(avatarUrl || '')
+  );
+  if (!match) return;
+  safeUnlinkFile(path.join(env.PROFILE_AVATAR_DIR, match[1]));
 }

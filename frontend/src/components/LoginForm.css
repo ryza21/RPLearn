@@ -198,6 +198,14 @@
   background: #f8fbff;
 }
 
+.login-google-note {
+  margin: 8px 0 0;
+  color: #8292aa;
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: center;
+}
+
 .login-google-icon {
   width: 16px;
   height: 16px;

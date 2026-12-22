@@ -1,6 +1,103 @@
 import { query } from '../config/db.js';
 import { notifyExamCompleted } from '../services/notificationEventService.js';
 
+async function checkMaterialCompletion(examId, userId) {
+  const examResult = await query(
+    `SELECT e.id, e.type, e.meeting_id, m.meeting_number,
+            COUNT(DISTINCT s.id)::int AS total_submaterials,
+            COUNT(DISTINCT p.submaterial_id)::int AS completed_submaterials
+     FROM exams e
+     LEFT JOIN meetings m ON m.id = e.meeting_id
+     LEFT JOIN submaterials s ON s.meeting_id = m.id
+     LEFT JOIN user_learning_progress p
+       ON p.submaterial_id = s.id AND p.user_id = $2
+     WHERE e.id = $1
+     GROUP BY e.id, e.type, e.meeting_id, m.meeting_number`,
+    [examId, userId]
+  );
+
+  if (examResult.rows.length === 0) {
+    return { allowed: false, status: 404, message: 'Ujian tidak ditemukan.' };
+  }
+
+  const exam = examResult.rows[0];
+  if (exam.type === 'final_exam') {
+    const progressResult = await query(
+      `SELECT COUNT(DISTINCT s.id)::int AS total_submaterials,
+              COUNT(DISTINCT p.submaterial_id)::int AS completed_submaterials
+       FROM submaterials s
+       LEFT JOIN user_learning_progress p
+         ON p.submaterial_id = s.id AND p.user_id = $1`,
+      [userId]
+    );
+    const progress = progressResult.rows[0];
+    if (
+      Number(progress.total_submaterials) === 0
+      || Number(progress.completed_submaterials) < Number(progress.total_submaterials)
+    ) {
+      return {
+        allowed: false,
+        status: 403,
+        message: 'Selesaikan semua materi yang tersedia sebelum membuka Final Exam.',
+      };
+    }
+
+    const examCheckProgressResult = await query(
+      `SELECT COUNT(*)::int AS total_exam_checks,
+              COUNT(*) FILTER (
+                WHERE EXISTS (
+                  SELECT 1
+                  FROM exam_attempts a
+                  WHERE a.exam_id = e.id
+                    AND a.user_id = $1
+                    AND a.status = 'completed'
+                )
+              )::int AS completed_exam_checks
+       FROM exams e
+       WHERE e.type = 'exam_check'
+         AND EXISTS (
+           SELECT 1 FROM submaterials s WHERE s.meeting_id = e.meeting_id
+         )
+         AND EXISTS (
+           SELECT 1 FROM exam_questions q WHERE q.exam_id = e.id
+         )`,
+      [userId]
+    );
+    const examCheckProgress = examCheckProgressResult.rows[0];
+    if (
+      Number(examCheckProgress.total_exam_checks) === 0
+      || Number(examCheckProgress.completed_exam_checks)
+        < Number(examCheckProgress.total_exam_checks)
+    ) {
+      return {
+        allowed: false,
+        status: 403,
+        message: 'Selesaikan semua Exam Check per modul sebelum membuka Final Exam.',
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  if (Number(exam.total_submaterials) === 0) {
+    return {
+      allowed: false,
+      status: 403,
+      message: `Materi Modul ${exam.meeting_number} belum tersedia.`,
+    };
+  }
+
+  if (Number(exam.completed_submaterials) < Number(exam.total_submaterials)) {
+    return {
+      allowed: false,
+      status: 403,
+      message: `Selesaikan semua materi Modul ${exam.meeting_number} sebelum membuka latihan.`,
+    };
+  }
+
+  return { allowed: true };
+}
+
 /**
  * Mengambil daftar seluruh ujian (Exam Check 1–12 dan Final Exam)
  */
@@ -18,11 +115,12 @@ export async function getExams(req, res, next) {
          e.duration_minutes, 
          e.passing_score,
          m.meeting_number,
+         m.title AS meeting_title,
          COUNT(q.id)::int AS total_questions
        FROM exams e
        LEFT JOIN meetings m ON m.id = e.meeting_id
        LEFT JOIN exam_questions q ON q.exam_id = e.id
-       GROUP BY e.id, e.type, e.meeting_id, e.title, e.description, e.duration_minutes, e.passing_score, m.meeting_number
+       GROUP BY e.id, e.type, e.meeting_id, e.title, e.description, e.duration_minutes, e.passing_score, m.meeting_number, m.title
        ORDER BY 
          CASE WHEN e.type = 'final_exam' THEN 99 ELSE m.meeting_number END ASC;`
     );
@@ -208,6 +306,14 @@ export async function getFinalExam(req, res, next) {
 export async function getExamQuestions(req, res, next) {
   try {
     const examId = parseInt(req.params.id, 10);
+    const access = await checkMaterialCompletion(examId, req.user.id);
+    if (!access.allowed) {
+      return res.status(access.status).json({
+        success: false,
+        status: 'error',
+        message: access.message,
+      });
+    }
 
     // Ambil soal
     const questionsResult = await query(
@@ -271,6 +377,14 @@ export async function startExam(req, res, next) {
   try {
     const examId = parseInt(req.params.id, 10);
     const userId = req.user.id;
+    const access = await checkMaterialCompletion(examId, userId);
+    if (!access.allowed) {
+      return res.status(access.status).json({
+        success: false,
+        status: 'error',
+        message: access.message,
+      });
+    }
 
     // Pastikan ujian ada
     const examCheck = await query(
@@ -431,6 +545,15 @@ export async function submitExam(req, res, next) {
     const currentAttempt = attemptCheck.rows[0];
     const actualExamId = currentAttempt.exam_id;
 
+    const access = await checkMaterialCompletion(actualExamId, userId);
+    if (!access.allowed) {
+      return res.status(access.status).json({
+        success: false,
+        status: 'error',
+        message: access.message,
+      });
+    }
+
     if (currentAttempt.status === 'completed') {
       return res.status(400).json({
         success: false,
@@ -482,6 +605,20 @@ export async function submitExam(req, res, next) {
     if (Array.isArray(answers)) {
       answers.forEach((ans) => {
         studentAnswersMap.set(ans.question_id, ans.selected_option_id);
+      });
+    }
+
+    const unansweredQuestions = officialQuestions.rows.filter(
+      (question) => studentAnswersMap.get(question.question_id) == null
+    );
+    if (unansweredQuestions.length > 0) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Jawab semua soal sebelum menyelesaikan ujian.',
+        data: {
+          unanswered_questions: unansweredQuestions.length,
+        },
       });
     }
 

@@ -9,9 +9,15 @@ import {
   getAssignedStudentExamResults,
   listMentorInvitations,
   createInvitationHandler,
+  resendMentorInvitation,
   getMentorInvitationById,
   revokeMentorInvitation,
 } from '../controllers/mentorController.js';
+import {
+  createMeeting,
+  updateMeeting,
+  deleteMeeting,
+} from '../controllers/materialController.js';
 import {
   authenticateToken,
   requireActiveAccount,
@@ -21,8 +27,8 @@ import {
 
 const router = Router();
 
-// Seluruh endpoint Mentor wajib terautentikasi, aktif (email+OTP+approved), dan ber-role 'mentor'
-router.use(authenticateToken, requireActiveAccount, requireRole('mentor'));
+// Endpoint pengajar dapat dipakai akun Mentor maupun Instructor aktif.
+router.use(authenticateToken, requireActiveAccount, requireRole('mentor', 'instructor'));
 
 router.get('/dashboard', getMentorDashboard);
 router.get('/profile', getMentorProfile);
@@ -37,7 +43,13 @@ router.get('/students/:studentId/exam-results', requireMentorOwnership, getAssig
 // Manajemen Undangan Pelajar
 router.get('/invitations', listMentorInvitations);
 router.post('/invitations', createInvitationHandler);
+router.post('/invitations/:id/resend', resendMentorInvitation);
 router.get('/invitations/:id', getMentorInvitationById);
 router.delete('/invitations/:id', revokeMentorInvitation);
+
+// Pengelolaan modul materi RPL
+router.post('/meetings', createMeeting);
+router.put('/meetings/:meetingNumber', updateMeeting);
+router.delete('/meetings/:meetingNumber', deleteMeeting);
 
 export default router;

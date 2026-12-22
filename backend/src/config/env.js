@@ -39,7 +39,6 @@ export const env = {
   // Google OAuth 2.0 / OpenID Connect
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
-  GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL || '',
 
   // Learning Session Time Tracking
   LEARNING_SESSION_MAX_SECONDS: parseInt(process.env.LEARNING_SESSION_MAX_SECONDS, 10) || 7200,
@@ -53,6 +52,10 @@ export const env = {
     ? path.resolve(process.env.PRIVATE_UPLOAD_DIR)
     : path.resolve(__dirname, '../../storage/private/identity-documents'),
   MAX_IDENTITY_DOC_SIZE_MB: parseInt(process.env.MAX_IDENTITY_DOC_SIZE_MB, 10) || 5,
+  PROFILE_AVATAR_DIR: process.env.PROFILE_AVATAR_DIR
+    ? path.resolve(process.env.PROFILE_AVATAR_DIR)
+    : path.resolve(__dirname, '../../storage/public/avatars'),
+  MAX_PROFILE_AVATAR_SIZE_MB: parseInt(process.env.MAX_PROFILE_AVATAR_SIZE_MB, 10) || 5,
 };
 
 // Validasi environment penting saat startup

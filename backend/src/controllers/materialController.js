@@ -1,8 +1,8 @@
-import { query } from '../config/db.js';
+import { pool, query } from '../config/db.js';
 import { notifyModuleCompleted } from '../services/notificationEventService.js';
 
 /**
- * Mengambil daftar 12 pertemuan materi RPL
+ * Mengambil daftar 12 modul materi RPL
  * Jika pengguna terautentikasi, sertakan progres penyelesaian per modul
  */
 export async function getMeetings(req, res, next) {
@@ -61,7 +61,7 @@ export async function getMeetings(req, res, next) {
 }
 
 /**
- * Mengambil detail satu pertemuan beserta seluruh submateri & exam check terkait
+ * Mengambil detail satu modul beserta seluruh submateri & exam check terkait
  */
 export async function getMeetingByNumber(req, res, next) {
   try {
@@ -72,11 +72,11 @@ export async function getMeetingByNumber(req, res, next) {
       return res.status(400).json({
         success: false,
         status: 'error',
-        message: 'Nomor pertemuan harus berupa angka antara 1 dan 12.',
+        message: 'Nomor modul harus berupa angka antara 1 dan 12.',
       });
     }
 
-    // 1. Ambil info pertemuan
+    // 1. Ambil info modul
     const meetingResult = await query(
       'SELECT id, meeting_number, title, description, created_at FROM meetings WHERE meeting_number = $1',
       [meetingNumber]
@@ -86,13 +86,13 @@ export async function getMeetingByNumber(req, res, next) {
       return res.status(404).json({
         success: false,
         status: 'error',
-        message: `Pertemuan ${meetingNumber} tidak ditemukan.`,
+        message: `Modul ${meetingNumber} tidak ditemukan.`,
       });
     }
 
     const meeting = meetingResult.rows[0];
 
-    // 2. Ambil daftar submateri pada pertemuan tersebut beserta status penyelesaian user
+    // 2. Ambil daftar submateri pada modul tersebut beserta status penyelesaian user
     let submaterialsSql = `
       SELECT id, order_index, title, content 
       FROM submaterials 
@@ -130,6 +130,176 @@ export async function getMeetingByNumber(req, res, next) {
         submaterials: submaterialsResult.rows,
         exam_check: examResult.rows[0] || null,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * CRUD modul dan topik materi untuk Mentor/Instructor aktif.
+ */
+export async function createMeeting(req, res, next) {
+  const client = await pool.connect();
+  try {
+    const meetingNumber = Number.parseInt(req.body?.meeting_number, 10);
+    const title = String(req.body?.title || '').trim();
+    const description = String(req.body?.description || '').trim();
+    const submaterials = Array.isArray(req.body?.submaterials) ? req.body.submaterials : [];
+
+    if (!Number.isInteger(meetingNumber) || meetingNumber < 1 || meetingNumber > 12) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Nomor modul harus berupa angka antara 1 dan 12.',
+      });
+    }
+    if (!title) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Judul modul wajib diisi.',
+      });
+    }
+
+    await client.query('BEGIN');
+    const meetingResult = await client.query(
+      `INSERT INTO meetings (meeting_number, title, description)
+       VALUES ($1, $2, $3)
+       RETURNING id, meeting_number, title, description, created_at`,
+      [meetingNumber, title, description || null]
+    );
+    const meeting = meetingResult.rows[0];
+
+    for (let index = 0; index < submaterials.length; index += 1) {
+      const topicTitle = String(submaterials[index]?.title || '').trim();
+      if (!topicTitle) continue;
+      await client.query(
+        `INSERT INTO submaterials (meeting_id, order_index, title, content)
+         VALUES ($1, $2, $3, $4)`,
+        [meeting.id, index + 1, topicTitle, String(submaterials[index]?.content || topicTitle)]
+      );
+    }
+
+    await client.query('COMMIT');
+    res.status(201).json({
+      success: true,
+      status: 'success',
+      message: 'Modul berhasil ditambahkan.',
+      data: meeting,
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23505') {
+      return res.status(409).json({
+        success: false,
+        status: 'error',
+        message: 'Nomor modul sudah digunakan.',
+      });
+    }
+    next(err);
+  } finally {
+    client.release();
+  }
+}
+
+export async function updateMeeting(req, res, next) {
+  const client = await pool.connect();
+  try {
+    const meetingNumber = Number.parseInt(req.params.meetingNumber, 10);
+    const title = String(req.body?.title || '').trim();
+    const description = String(req.body?.description || '').trim();
+    const submaterials = Array.isArray(req.body?.submaterials) ? req.body.submaterials : null;
+
+    if (!Number.isInteger(meetingNumber) || meetingNumber < 1 || meetingNumber > 12) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Nomor modul tidak valid.',
+      });
+    }
+    if (!title) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Judul modul wajib diisi.',
+      });
+    }
+
+    await client.query('BEGIN');
+    const existing = await client.query(
+      'SELECT id FROM meetings WHERE meeting_number = $1',
+      [meetingNumber]
+    );
+    if (existing.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: `Modul ${meetingNumber} tidak ditemukan.`,
+      });
+    }
+
+    const meetingId = existing.rows[0].id;
+    await client.query(
+      'UPDATE meetings SET title = $1, description = $2 WHERE id = $3',
+      [title, description || null, meetingId]
+    );
+
+    if (submaterials) {
+      await client.query('DELETE FROM submaterials WHERE meeting_id = $1', [meetingId]);
+      for (let index = 0; index < submaterials.length; index += 1) {
+        const topicTitle = String(submaterials[index]?.title || '').trim();
+        if (!topicTitle) continue;
+        await client.query(
+          `INSERT INTO submaterials (meeting_id, order_index, title, content)
+           VALUES ($1, $2, $3, $4)`,
+          [meetingId, index + 1, topicTitle, String(submaterials[index]?.content || topicTitle)]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+    res.status(200).json({
+      success: true,
+      status: 'success',
+      message: 'Modul berhasil diperbarui.',
+    });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteMeeting(req, res, next) {
+  try {
+    const meetingNumber = Number.parseInt(req.params.meetingNumber, 10);
+    if (!Number.isInteger(meetingNumber) || meetingNumber < 1 || meetingNumber > 12) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Nomor modul tidak valid.',
+      });
+    }
+
+    const result = await query(
+      'DELETE FROM meetings WHERE meeting_number = $1 RETURNING id',
+      [meetingNumber]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        status: 'error',
+        message: `Modul ${meetingNumber} tidak ditemukan.`,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      status: 'success',
+      message: `Modul ${meetingNumber} berhasil dihapus.`,
     });
   } catch (err) {
     next(err);

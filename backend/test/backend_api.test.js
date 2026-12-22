@@ -1,16 +1,21 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import app from '../src/app.js';
 import { pool, query } from '../src/config/db.js';
+import { env } from '../src/config/env.js';
+import { safeUnlinkFile } from '../src/middleware/upload.js';
 
 let server;
 let baseUrl;
 let authToken = '';
 let testUserId = null;
 let testAttemptId = null;
+let testExamId = null;
 let testQuestionId = null;
 let testOptionId = null;
 let testConversationId = null;
+let testAvatarPath = null;
 
 before(async () => {
   // Start server on an ephemeral port (port 0)
@@ -24,6 +29,8 @@ before(async () => {
 });
 
 after(async () => {
+  if (testAvatarPath) safeUnlinkFile(testAvatarPath);
+
   // Clean up test user and dependencies
   if (testUserId) {
     try {
@@ -98,6 +105,27 @@ test('API 04: Profile retrieval and update', async () => {
   const meJson = await meRes.json();
   assert.equal(meJson.data.id, testUserId);
 
+  const pngBytes = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x00,
+  ]);
+  const avatarForm = new FormData();
+  avatarForm.append('avatar', new Blob([pngBytes], { type: 'image/png' }), 'profile.png');
+  const avatarRes = await fetch(`${baseUrl}/api/auth/profile/avatar`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: avatarForm,
+  });
+  assert.equal(avatarRes.status, 201);
+  const avatarJson = await avatarRes.json();
+  const avatarUrl = avatarJson.data.avatar_url;
+  assert.match(avatarUrl, /^\/uploads\/avatars\/avatar_[\w-]+\.png$/);
+  testAvatarPath = path.join(env.PROFILE_AVATAR_DIR, path.basename(avatarUrl));
+
+  const avatarFileRes = await fetch(`${baseUrl}${avatarUrl}`);
+  assert.equal(avatarFileRes.status, 200);
+  assert.match(avatarFileRes.headers.get('content-type'), /image\/png/);
+
   // PUT /api/auth/profile
   const updateRes = await fetch(`${baseUrl}/api/auth/profile`, {
     method: 'PUT',
@@ -107,6 +135,7 @@ test('API 04: Profile retrieval and update', async () => {
     },
     body: JSON.stringify({
       name: 'Budi Mahasiswa RPL Updated',
+      avatar_url: avatarUrl,
       study_start_date: '2026-09-01',
       study_end_date: '2027-01-30',
     }),
@@ -114,6 +143,23 @@ test('API 04: Profile retrieval and update', async () => {
   assert.equal(updateRes.status, 200);
   const updateJson = await updateRes.json();
   assert.equal(updateJson.data.name, 'Budi Mahasiswa RPL Updated');
+  assert.equal(updateJson.data.avatar_url, avatarUrl);
+
+  const removeAvatarRes = await fetch(`${baseUrl}/api/auth/profile`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'Budi Mahasiswa RPL Updated',
+      remove_avatar: true,
+    }),
+  });
+  assert.equal(removeAvatarRes.status, 200);
+  const removedProfile = await removeAvatarRes.json();
+  assert.equal(removedProfile.data.avatar_url, null);
+  assert.equal((await fetch(`${baseUrl}${avatarUrl}`)).status, 404);
 });
 
 test('API 05: Dashboard summary data (Mockup 4)', async () => {
@@ -150,19 +196,73 @@ test('API 06: Meetings & Materials retrieval (HTA Task 3)', async () => {
   assert.equal(subJson.data.id, subId);
 });
 
-test('API 07: Track learning progress for submaterials', async () => {
-  // POST /api/progress
-  const progressRes = await fetch(`${baseUrl}/api/progress`, {
+test('API 06a: Pelajar tidak dapat mengunggah gambar atau mengelola submateri', async () => {
+  const image = new FormData();
+  image.append(
+    'image',
+    new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {
+      type: 'image/png',
+    }),
+    'material.png'
+  );
+  const uploadResponse = await fetch(`${baseUrl}/api/mentor/material-images`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: image,
+  });
+  assert.equal(uploadResponse.status, 403);
+
+  const createResponse = await fetch(`${baseUrl}/api/mentor/submaterials`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ submaterial_id: 1 }),
+    body: JSON.stringify({
+      meeting_number: 1,
+      title: 'Pelajar tidak boleh membuat topik',
+      content: [{ heading: 'Topik', blocks: [{ type: 'paragraph', text: 'Tidak diizinkan.' }] }],
+    }),
   });
-  assert.equal(progressRes.status, 200);
-  const progressJson = await progressRes.json();
-  assert.equal(progressJson.success, true);
+  assert.equal(createResponse.status, 403);
+});
+
+test('API 07: Track learning progress for submaterials', async () => {
+  const moduleRes = await fetch(`${baseUrl}/api/meetings/1`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(moduleRes.status, 200);
+  const moduleJson = await moduleRes.json();
+  assert.ok(moduleJson.data.submaterials.length > 0);
+
+  for (const submaterial of moduleJson.data.submaterials) {
+    const progressRes = await fetch(`${baseUrl}/api/progress`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ submaterial_id: submaterial.id }),
+    });
+    assert.equal(progressRes.status, 200);
+  }
+
+  const module3Res = await fetch(`${baseUrl}/api/meetings/3`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(module3Res.status, 200);
+  const module3Json = await module3Res.json();
+  for (const submaterial of module3Json.data.submaterials) {
+    const progressRes = await fetch(`${baseUrl}/api/progress`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ submaterial_id: submaterial.id }),
+    });
+    assert.equal(progressRes.status, 200);
+  }
 
   // GET /api/progress/summary
   const summaryRes = await fetch(`${baseUrl}/api/progress/summary`, {
@@ -178,15 +278,43 @@ test('API 08: Exams list, details & safe questions (HTA Task 4)', async () => {
   const examsRes = await fetch(`${baseUrl}/api/exams`);
   assert.equal(examsRes.status, 200);
   const examsJson = await examsRes.json();
-  assert.ok(examsJson.data.length >= 13, 'Minimal 12 modul exam + 1 final exam');
+  const module1Exam = examsJson.data.find(
+    (exam) => exam.type === 'exam_check' && exam.meeting_number === 1
+  );
+  const module2Exam = examsJson.data.find(
+    (exam) => exam.type === 'exam_check' && exam.meeting_number === 2
+  );
+  const module3Exam = examsJson.data.find(
+    (exam) => exam.type === 'exam_check' && exam.meeting_number === 3
+  );
+  assert.ok(module1Exam);
+  assert.ok(module2Exam);
+  assert.ok(module3Exam);
+  testExamId = module1Exam.id;
 
-  // GET /api/exams/1/questions
-  const qRes = await fetch(`${baseUrl}/api/exams/1/questions`, {
+  // A completed module can be opened; an unread module remains locked.
+  const lockedQuestionsRes = await fetch(`${baseUrl}/api/exams/${module2Exam.id}/questions`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(lockedQuestionsRes.status, 403);
+  const lockedStartRes = await fetch(`${baseUrl}/api/exams/${module2Exam.id}/start`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(lockedStartRes.status, 403);
+
+  // Completed modules 1 and 3 can be opened independently.
+  const qRes = await fetch(`${baseUrl}/api/exams/${testExamId}/questions`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   assert.equal(qRes.status, 200);
   const qJson = await qRes.json();
   assert.ok(qJson.data.length > 0);
+
+  const module3QuestionsRes = await fetch(`${baseUrl}/api/exams/${module3Exam.id}/questions`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(module3QuestionsRes.status, 200);
 
   // Keamanan: pastikan kunci jawaban TIDAK bocor ke frontend!
   const firstQ = qJson.data[0];
@@ -196,11 +324,20 @@ test('API 08: Exams list, details & safe questions (HTA Task 4)', async () => {
   assert.ok(firstQ.options.length >= 2);
   assert.equal(firstQ.options[0].is_correct, undefined);
   testOptionId = firstQ.options[0].id;
+  assert.equal(
+    examsJson.data.filter((exam) => exam.type === 'exam_check').length,
+    12,
+    'Harus tersedia satu Exam Check untuk setiap modul'
+  );
+  assert.ok(
+    examsJson.data.filter((exam) => exam.type === 'final_exam').length <= 1,
+    'Final Exam tidak boleh terduplikasi'
+  );
 });
 
 test('API 09: Start Exam, Save Draft, and Submit (HTA Task 4)', async () => {
   // Start Exam
-  const startRes = await fetch(`${baseUrl}/api/exams/1/start`, {
+  const startRes = await fetch(`${baseUrl}/api/exams/${testExamId}/start`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${authToken}` },
   });
@@ -225,8 +362,12 @@ test('API 09: Start Exam, Save Draft, and Submit (HTA Task 4)', async () => {
   const draftJson = await draftRes.json();
   assert.equal(draftJson.success, true);
 
-  // Submit Exam
-  const submitRes = await fetch(`${baseUrl}/api/exams/1/submit`, {
+  const examQuestionsRes = await fetch(`${baseUrl}/api/exams/${testExamId}/questions`, {
+    headers: { Authorization: `Bearer ${authToken}` },
+  });
+  assert.equal(examQuestionsRes.status, 200);
+  const examQuestions = (await examQuestionsRes.json()).data;
+  const partialSubmitRes = await fetch(`${baseUrl}/api/exams/${testExamId}/submit`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${authToken}`,
@@ -235,6 +376,27 @@ test('API 09: Start Exam, Save Draft, and Submit (HTA Task 4)', async () => {
     body: JSON.stringify({
       attempt_id: testAttemptId,
       answers: [{ question_id: testQuestionId, selected_option_id: testOptionId }],
+    }),
+  });
+  assert.equal(partialSubmitRes.status, 400);
+  assert.equal((await partialSubmitRes.json()).message, 'Jawab semua soal sebelum menyelesaikan ujian.');
+
+  const allAnswers = examQuestions.map((question) => ({
+    question_id: question.id,
+    selected_option_id: question.id === testQuestionId
+      ? testOptionId
+      : question.options[0]?.id,
+  }));
+  assert.ok(allAnswers.every((answer) => answer.selected_option_id != null));
+  const submitRes = await fetch(`${baseUrl}/api/exams/${testExamId}/submit`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      attempt_id: testAttemptId,
+      answers: allAnswers,
     }),
   });
   assert.equal(submitRes.status, 200);
@@ -250,9 +412,37 @@ test('API 10: Final Exam shortcuts and Results Transcript PDF data', async () =>
   const feRes = await fetch(`${baseUrl}/api/final-exam`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
-  assert.equal(feRes.status, 200);
-  const feJson = await feRes.json();
-  assert.equal(feJson.data.type, 'final_exam');
+  if (feRes.status === 404) {
+    const missingFinalExam = await feRes.json();
+    assert.equal(missingFinalExam.message, 'Final Exam belum dikonfigurasi.');
+  } else {
+    assert.equal(feRes.status, 200);
+    const feJson = await feRes.json();
+    assert.equal(feJson.data.type, 'final_exam');
+
+    const submaterialsRes = await query('SELECT id FROM submaterials');
+    for (const submaterial of submaterialsRes.rows) {
+      const progressRes = await fetch(`${baseUrl}/api/progress`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ submaterial_id: submaterial.id }),
+      });
+      assert.equal(progressRes.status, 200);
+    }
+
+    const lockedFinalExamRes = await fetch(`${baseUrl}/api/final-exam/start`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    assert.equal(lockedFinalExamRes.status, 403);
+    assert.equal(
+      (await lockedFinalExamRes.json()).message,
+      'Selesaikan semua Exam Check per modul sebelum membuka Final Exam.'
+    );
+  }
 
   // GET /api/results (Exam history)
   const resultsRes = await fetch(`${baseUrl}/api/results`, {

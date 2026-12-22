@@ -10,7 +10,10 @@ import {
   _setMailTransportForTest,
   _clearTestNotifications,
 } from '../src/services/notificationService.js';
-import { _setGoogleVerifierForTest } from '../src/services/googleAuthService.js';
+import {
+  _setGoogleVerifierForTest,
+  isGoogleOAuthConfigured,
+} from '../src/services/googleAuthService.js';
 import { createNotification } from '../src/services/notificationEventService.js';
 
 let server;
@@ -119,16 +122,47 @@ test('COMP 01: Password reset SMTP email delivery via Nodemailer transport & saf
 
 test('COMP 02: Business event notification generation (exam completion) & duplicate prevention via event_key', async () => {
   // 1. Selesaikan Exam Check 1 -> otomatis memicu notifikasi hasil ujian untuk Student A
-  const startRes = await fetch(`${baseUrl}/api/exams/1/start`, {
+  const examResult = await query(
+    `SELECT e.id
+     FROM exams e
+     JOIN meetings m ON m.id = e.meeting_id
+     WHERE e.type = 'exam_check' AND m.meeting_number = 1
+     ORDER BY e.id
+     LIMIT 1`
+  );
+  assert.equal(examResult.rowCount, 1);
+  const examId = examResult.rows[0].id;
+
+  await query(
+    `INSERT INTO user_learning_progress (user_id, submaterial_id)
+     SELECT $1, s.id
+     FROM submaterials s
+     JOIN meetings m ON m.id = s.meeting_id
+     WHERE m.meeting_number = 1
+     ON CONFLICT (user_id, submaterial_id) DO NOTHING`,
+    [stuAId]
+  );
+
+  const startRes = await fetch(`${baseUrl}/api/exams/${examId}/start`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${stuAToken}` },
   });
+  assert.equal(startRes.status, 201);
   const attemptId = (await startRes.json()).data.attempt.id;
 
-  const submitRes = await fetch(`${baseUrl}/api/exams/1/submit`, {
+  const questionsRes = await fetch(`${baseUrl}/api/exams/${examId}/questions`, {
+    headers: { Authorization: `Bearer ${stuAToken}` },
+  });
+  const answers = (await questionsRes.json()).data.map((question) => ({
+    question_id: question.id,
+    selected_option_id: question.options[0]?.id,
+  }));
+  assert.ok(answers.every((answer) => answer.selected_option_id != null));
+
+  const submitRes = await fetch(`${baseUrl}/api/exams/${examId}/submit`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${stuAToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ attempt_id: attemptId, answers: [] }),
+    body: JSON.stringify({ attempt_id: attemptId, answers }),
   });
   assert.equal(submitRes.status, 200);
 
@@ -165,18 +199,38 @@ test('COMP 02: Business event notification generation (exam completion) & duplic
 // =========================================================================
 
 test('COMP 03: Google OAuth unconfigured returns 503, token validation rejects bad iss/aud/unverified, & safe account linking works', async () => {
-  // 1. Config check tanpa kredensial -> configured: false, POST /api/auth/google -> 503
+  // 1. Config status reflects server credentials and code requests require the CSRF header.
   _setGoogleVerifierForTest(null);
+  const configured = isGoogleOAuthConfigured();
   const cfgRes = await fetch(`${baseUrl}/api/auth/google/config`);
   assert.equal(cfgRes.status, 200);
-  assert.equal((await cfgRes.json()).data.configured, false);
+  assert.equal((await cfgRes.json()).data.configured, configured);
+
+  const identityCsrfRes = await fetch(`${baseUrl}/api/auth/google/identity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: 'valid_google_authorization_code' }),
+  });
+  assert.equal(identityCsrfRes.status, 403);
+
+  if (!configured) {
+    const identityRes = await fetch(`${baseUrl}/api/auth/google/identity`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XmlHttpRequest',
+      },
+      body: JSON.stringify({ code: 'valid_google_authorization_code' }),
+    });
+    assert.equal(identityRes.status, 503);
+  }
 
   const unconfRes = await fetch(`${baseUrl}/api/auth/google`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id_token: 'dummy_token_value_longer_than_20_chars' }),
   });
-  assert.equal(unconfRes.status, 503);
+  assert.equal(unconfRes.status, configured ? 401 : 503);
 
   // 2. Invalid issuer -> 401
   _setGoogleVerifierForTest(async () => ({
@@ -252,6 +306,142 @@ test('COMP 03: Google OAuth unconfigured returns 503, token validation rejects b
     body: JSON.stringify({ id_token: 'valid_google_id_token_takeover_attempt' }),
   });
   assert.equal(takeoverRes.status, 409);
+
+  // 6. Google registration automatically creates a verified Pelajar account and signs it in
+  const googleOnlyEmail = `comp_google_only_${RUN_ID}@rplearn.ac.id`;
+  const googleOnlySub = `google_sub_only_${RUN_ID}`;
+  _setGoogleVerifierForTest(async () => ({
+    sub: googleOnlySub,
+    email: googleOnlyEmail,
+    name: 'Google Only Student',
+    email_verified: true,
+    iss: 'https://accounts.google.com',
+    aud: 'test-client-id',
+    _testExpectedAud: 'test-client-id',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  }));
+
+  const consentRequiredRes = await fetch(`${baseUrl}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_token: 'valid_google_id_token_without_terms_consent' }),
+  });
+  assert.equal(consentRequiredRes.status, 400);
+
+  const googleRegistrationRes = await fetch(`${baseUrl}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id_token: 'valid_google_id_token_for_new_student',
+      terms_accepted: true,
+    }),
+  });
+  assert.equal(googleRegistrationRes.status, 200);
+  const googleRegistrationJson = await googleRegistrationRes.json();
+  const googleStudent = googleRegistrationJson.data.user;
+  assert.equal(googleRegistrationJson.data.account_created, true);
+  assert.equal(googleStudent.role, 'student');
+  assert.equal(googleStudent.email, googleOnlyEmail);
+  assert.ok(googleRegistrationJson.data.token);
+  createdUserIds.push(googleStudent.id);
+
+  const googleAccountRes = await query(
+    `SELECT auth_provider, google_sub, email_verified_at, account_status, terms_accepted_at
+     FROM users
+     WHERE id = $1`,
+    [googleStudent.id]
+  );
+  assert.equal(googleAccountRes.rows[0].auth_provider, 'google');
+  assert.equal(googleAccountRes.rows[0].google_sub, googleOnlySub);
+  assert.ok(googleAccountRes.rows[0].email_verified_at);
+  assert.equal(googleAccountRes.rows[0].account_status, 'active');
+  assert.ok(googleAccountRes.rows[0].terms_accepted_at);
+
+  const repeatLoginRes = await fetch(`${baseUrl}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_token: 'valid_google_id_token_for_new_student' }),
+  });
+  assert.equal(repeatLoginRes.status, 200);
+  const repeatLoginJson = await repeatLoginRes.json();
+  assert.equal(repeatLoginJson.data.account_created, false);
+  assert.equal(repeatLoginJson.data.user.id, googleStudent.id);
+
+  // 7. A valid invitation attaches a Google-created student to its active Mentor
+  const mentorEmail = `comp_google_mentor_${RUN_ID}@rplearn.ac.id`;
+  const mentorRes = await query(
+    `INSERT INTO users (
+       name, email, password_hash, role, account_status, email_verified_at, phone_verified_at
+     )
+     VALUES ('Google Invitation Mentor', $1, 'unused-test-hash', 'mentor', 'active', NOW(), NOW())
+     RETURNING id`,
+    [mentorEmail]
+  );
+  const invitationMentorId = mentorRes.rows[0].id;
+  createdUserIds.push(invitationMentorId);
+  await query(
+    `INSERT INTO mentor_profiles (
+       user_id, mentor_type, education_level, school_name, identity_document_path,
+       identity_document_mime, identity_document_size, approval_status
+     )
+     VALUES ($1, 'teacher', 'SMK', 'SMK Test Invitation', 'test-identity.pdf',
+             'application/pdf', 1, 'approved')`,
+    [invitationMentorId]
+  );
+
+  const invitedGoogleEmail = `comp_google_invited_${RUN_ID}@rplearn.ac.id`;
+  const invitationCode = `RPL-${RUN_ID}`;
+  const invitationRes = await query(
+    `INSERT INTO mentor_invitations (mentor_id, code, token_hash, student_email, status, expires_at)
+     VALUES ($1, $2, $3, $4, 'pending', NOW() + INTERVAL '1 day')
+     RETURNING id`,
+    [invitationMentorId, invitationCode, `${String(RUN_ID).padStart(64, '0')}`.slice(-64), invitedGoogleEmail]
+  );
+
+  const invitedGoogleSub = `google_sub_invited_${RUN_ID}`;
+  _setGoogleVerifierForTest(async () => ({
+    sub: invitedGoogleSub,
+    email: invitedGoogleEmail,
+    name: 'Google Invited Student',
+    email_verified: true,
+    iss: 'https://accounts.google.com',
+    aud: 'test-client-id',
+    _testExpectedAud: 'test-client-id',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  }));
+  const invitedRegistrationRes = await fetch(`${baseUrl}/api/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id_token: 'valid_google_id_token_with_invitation',
+      invitation_code: invitationCode,
+      terms_accepted: true,
+    }),
+  });
+  assert.equal(invitedRegistrationRes.status, 200);
+  const invitedRegistrationJson = await invitedRegistrationRes.json();
+  const invitedGoogleStudent = invitedRegistrationJson.data.user;
+  createdUserIds.push(invitedGoogleStudent.id);
+  assert.equal(invitedRegistrationJson.data.account_created, true);
+
+  const invitedProfileRes = await query(
+    `SELECT student_type, mentor_id, education_level, school_name
+     FROM student_profiles
+     WHERE user_id = $1`,
+    [invitedGoogleStudent.id]
+  );
+  assert.deepEqual(invitedProfileRes.rows[0], {
+    student_type: 'school',
+    mentor_id: invitationMentorId,
+    education_level: 'SMK',
+    school_name: 'SMK Test Invitation',
+  });
+  const invitationStatusRes = await query(
+    'SELECT status, used_by_user_id FROM mentor_invitations WHERE id = $1',
+    [invitationRes.rows[0].id]
+  );
+  assert.equal(invitationStatusRes.rows[0].status, 'used');
+  assert.equal(invitationStatusRes.rows[0].used_by_user_id, invitedGoogleStudent.id);
 
   _setGoogleVerifierForTest(null);
 });

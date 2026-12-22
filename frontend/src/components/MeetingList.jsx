@@ -5,19 +5,19 @@ export default function MeetingList({ meetings, loading }) {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span>📚</span> Silabus 12 Pertemuan Materi RPL (Task 3 HTA)
+              <span>📚</span> Silabus 12 Modul Materi RPL (Task 3 HTA)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Struktur materi pembelajaran Rekayasa Perangkat Lunak sesuai RPS & HTA
             </p>
           </div>
           <span className="text-xs bg-indigo-50 text-indigo-700 font-semibold px-2.5 py-1 rounded-md border border-indigo-200">
-            {meetings.length} Pertemuan Tersedia
+            {meetings.length} Modul Tersedia
           </span>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-slate-400 text-sm">Memuat daftar pertemuan dari PostgreSQL...</div>
+          <div className="py-12 text-center text-slate-400 text-sm">Memuat daftar modul dari PostgreSQL...</div>
         ) : meetings.length === 0 ? (
           <div className="py-12 text-center text-slate-400 text-sm">
             Belum ada data materi. Jalankan migrasi dan seed: <code>npm run db:seed</code>
@@ -32,7 +32,7 @@ export default function MeetingList({ meetings, loading }) {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-xs font-bold text-indigo-600 tracking-wide uppercase">
-                      Pertemuan {m.meeting_number}
+                      Modul {m.meeting_number}
                     </span>
                     <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">
                       {m.submaterials_count} Submateri

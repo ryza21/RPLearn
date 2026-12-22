@@ -56,8 +56,7 @@
   flex: 0 0 15px;
 }
 
-.registration-field-icon svg,
-.registration-password-toggle svg {
+.registration-field-icon svg {
   width: 100%;
   height: 100%;
   fill: none;
@@ -93,18 +92,50 @@
   opacity: 1;
 }
 
-.registration-password-toggle {
+.registration-control {
   display: flex;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  border: 0;
-  background: transparent;
-  color: #8296b5;
-  cursor: pointer;
+  flex-direction: column;
+  gap: 5px;
+  color: #425875;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.registration-control input,
+.registration-control select {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid #dce8fa;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #173a78;
+  font: inherit;
+  font-size: 12px;
+}
+
+.registration-control input:focus,
+.registration-control select:focus {
+  border-color: #4a91ff;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgb(36 119 255 / 10%);
+}
+
+.registration-control input[type="file"] {
+  padding: 7px;
+}
+
+.registration-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #536b8e;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.registration-terms input {
+  margin: 1px 0 0;
 }
 
 .registration-message {
@@ -115,6 +146,11 @@
   color: #a3312c;
   font-size: 11px;
   line-height: 1.45;
+}
+
+.registration-message--success {
+  background: #eaf8ef;
+  color: #24643d;
 }
 
 .registration-submit {
@@ -141,6 +177,29 @@
   opacity: 0.7;
 }
 
+.registration-actions {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr);
+  gap: 9px;
+}
+
+.registration-back {
+  min-height: 41px;
+  border: 1px solid #dfe7f2;
+  border-radius: 6px;
+  background: #fff;
+  color: #425875;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.registration-back:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .registration-divider {
   display: flex;
   align-items: center;
@@ -159,7 +218,12 @@
 }
 
 .registration-google {
+  display: flex;
+  width: 100%;
   min-height: 41px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   border: 1px solid #dfe7f2;
   border-radius: 6px;
   background: #fff;
@@ -170,9 +234,23 @@
   cursor: pointer;
 }
 
+.registration-google-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
 .registration-google:hover:not(:disabled) {
   border-color: #c9d9ed;
   background: #f8fbff;
+}
+
+.registration-google-note {
+  margin: 8px 0 0;
+  color: #8292aa;
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .registration-google:disabled {
@@ -196,8 +274,8 @@
   cursor: pointer;
 }
 
-.registration-password-toggle:focus-visible,
 .registration-submit:focus-visible,
+.registration-back:focus-visible,
 .registration-google:focus-visible,
 .registration-login-prompt button:focus-visible {
   outline: 2px solid #287df1;

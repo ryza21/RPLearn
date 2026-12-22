@@ -6,6 +6,10 @@ import {
   generateInvitationCode,
 } from './cryptoService.js';
 
+export function getMentorInvitationLink(code) {
+  return `${env.FRONTEND_URL}/register/student?code=${encodeURIComponent(code)}`;
+}
+
 /**
  * Buat undangan baru oleh Mentor aktif.
  * Token disimpan sebagai SHA-256 hash; kode unik format RPL-XXXX-XXXX.
@@ -33,7 +37,7 @@ export async function createMentorInvitation({ mentorId, studentEmail = null, ex
       return {
         id: inv.id,
         code: inv.code,
-        invitation_link: `${env.FRONTEND_URL}/register/student?code=${encodeURIComponent(inv.code)}`,
+        invitation_link: getMentorInvitationLink(inv.code),
         student_email: inv.student_email,
         status: inv.status,
         expires_at: inv.expires_at,
@@ -151,6 +155,8 @@ export async function lockInvitationForRegistration(client, rawCodeOrToken, stud
             u.role AS mentor_role, u.account_status AS mentor_account_status,
             u.email_verified_at AS mentor_email_verified_at,
             u.phone_verified_at AS mentor_phone_verified_at,
+            mp.mentor_type, mp.education_level, mp.school_name,
+            mp.university_name, mp.study_program,
             mp.approval_status AS mentor_approval_status
      FROM mentor_invitations inv
      JOIN users u ON u.id = inv.mentor_id

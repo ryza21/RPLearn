@@ -48,19 +48,27 @@ export async function signInWithGoogle() {
   const google = await loadGoogleIdentityServices();
 
   return new Promise((resolve, reject) => {
-    const tokenClient = google.accounts.oauth2.initTokenClient({
+    const codeClient = google.accounts.oauth2.initCodeClient({
       client_id: clientId,
       scope: 'openid email profile',
+      ux_mode: 'popup',
+      select_account: false,
       callback: (response) => {
         if (response.error) {
           reject(new Error(response.error_description || 'Login Google dibatalkan.'));
           return;
         }
-        resolve(response.access_token);
+        if (!response.code) {
+          reject(new Error('Google tidak mengembalikan kode otorisasi.'));
+          return;
+        }
+        resolve(response.code);
       },
-      error_callback: () => reject(new Error('Login Google dibatalkan.')),
+      error_callback: (error) => {
+        reject(new Error(error.message || 'Login Google dibatalkan.'));
+      },
     });
 
-    tokenClient.requestAccessToken();
+    codeClient.requestCode();
   });
 }

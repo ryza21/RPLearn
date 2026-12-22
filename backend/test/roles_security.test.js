@@ -2,6 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import path from 'node:path';
 
 // Aktifkan test notification capture (tidak pernah terekspose lewat HTTP API)
 process.env.RPLEARN_TEST_CAPTURE = 'true';
@@ -13,14 +14,22 @@ import { env } from '../src/config/env.js';
 import {
   _getTestVerificationToken,
   _getTestPhoneOtp,
+  _getTestInvitationEmail,
   _clearTestNotifications,
 } from '../src/services/notificationService.js';
-import { getPrivateDocumentFullPath, safeUnlinkFile } from '../src/middleware/upload.js';
+import {
+  deleteProfileAvatarFile,
+  getPrivateDocumentFullPath,
+  safeUnlinkFile,
+} from '../src/middleware/upload.js';
 
 let server;
 let baseUrl;
 const createdUserIds = [];
 const uploadedDocFiles = [];
+const uploadedAvatarUrls = [];
+const uploadedMaterialImagePaths = [];
+const createdSubmaterialIds = [];
 
 const RUN_ID = Date.now();
 
@@ -98,6 +107,14 @@ before(async () => {
 
 after(async () => {
   // Bersihkan seluruh data test dan file dokumen privat yang dibuat selama test
+  if (createdSubmaterialIds.length > 0) {
+    try {
+      await query('DELETE FROM submaterials WHERE id = ANY($1::int[])', [createdSubmaterialIds]);
+    } catch {
+      // Ignore cleanup error
+    }
+  }
+
   if (createdUserIds.length > 0) {
     try {
       const docs = await query(
@@ -114,6 +131,8 @@ after(async () => {
   for (const filename of uploadedDocFiles) {
     safeUnlinkFile(getPrivateDocumentFullPath(filename));
   }
+  uploadedAvatarUrls.forEach(deleteProfileAvatarFile);
+  uploadedMaterialImagePaths.forEach(safeUnlinkFile);
   _clearTestNotifications();
 
   await new Promise((resolve) => server.close(resolve));
@@ -123,6 +142,89 @@ after(async () => {
 // =========================================================================
 // A. REGISTRATION & VALIDATION TESTS
 // =========================================================================
+
+test('ROLE: akun instructor aktif dapat membuka dashboard pengajar', async () => {
+  const email = `instructor_dashboard_${RUN_ID}@rplearn.ac.id`;
+  const studentEmail = `instructor_student_${RUN_ID}@rplearn.ac.id`;
+  const passwordHash = await bcrypt.hash('InstructorPass123!', 10);
+  const userResult = await query(
+    `INSERT INTO users (
+       name, email, password_hash, role, email_verified_at, account_status
+     )
+     VALUES ($1, $2, $3, 'instructor', NOW(), 'active')
+     RETURNING id, email`,
+    ['Instructor Test', email, passwordHash]
+  );
+  const studentResult = await query(
+    `INSERT INTO users (
+       name, email, password_hash, role, email_verified_at, account_status
+     )
+     VALUES ($1, $2, $3, 'student', NOW(), 'active')
+     RETURNING id`,
+    ['Instructor Student Test', studentEmail, passwordHash]
+  );
+  const instructor = userResult.rows[0];
+  createdUserIds.push(instructor.id);
+  createdUserIds.push(studentResult.rows[0].id);
+  const token = jwt.sign(
+    { id: instructor.id, email: instructor.email, role: 'instructor' },
+    env.JWT_SECRET,
+    { expiresIn: '1h' }
+  );
+
+  const response = await fetch(`${baseUrl}/api/mentor/dashboard`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(response.status, 200);
+  const dashboard = await response.json();
+  const profileResponse = await fetch(`${baseUrl}/api/mentor/profile`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(profileResponse.status, 200);
+  assert.equal((await profileResponse.json()).data.id, instructor.id);
+  assert.ok(dashboard.data.module_progress.length > 0);
+  assert.ok(dashboard.data.students_summary.total_students >= 1);
+  assert.ok(dashboard.data.final_exam_summary.total_students >= 1);
+  assert.ok(dashboard.data.module_progress[0].assigned_students >= 1);
+  assert.ok(
+    dashboard.data.module_progress[0].completed_students
+      <= dashboard.data.module_progress[0].assigned_students
+  );
+
+  const avatarForm = new FormData();
+  avatarForm.append(
+    'avatar',
+    new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {
+      type: 'image/png',
+    }),
+    'mentor-avatar.png'
+  );
+  const avatarRes = await fetch(`${baseUrl}/api/auth/profile/avatar`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: avatarForm,
+  });
+  assert.equal(avatarRes.status, 201);
+  const avatarUrl = (await avatarRes.json()).data.avatar_url;
+  uploadedAvatarUrls.push(avatarUrl);
+
+  const updateProfileRes = await fetch(`${baseUrl}/api/mentor/profile`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ full_name: 'Instructor Test', avatar_url: avatarUrl }),
+  });
+  assert.equal(updateProfileRes.status, 200);
+  assert.equal((await updateProfileRes.json()).data.avatar_url, avatarUrl);
+
+  const removeAvatarRes = await fetch(`${baseUrl}/api/mentor/profile`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ full_name: 'Instructor Test', remove_avatar: true }),
+  });
+  assert.equal(removeAvatarRes.status, 200);
+  assert.equal((await removeAvatarRes.json()).data.avatar_url, null);
+  assert.equal((await fetch(`${baseUrl}${avatarUrl}`)).status, 404);
+});
 
 test('ROLE 01: Registrasi Mentor Guru berhasil dengan dokumen PDF valid', async () => {
   const form = buildMultipartForm(
@@ -460,11 +562,30 @@ test('ROLE 07: Mentor membuat undangan, validasi kode (valid/revoked/expired), r
   const inv1Res = await fetch(`${baseUrl}/api/mentor/invitations`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${mentor1Token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expires_in_days: 7 }),
+    body: JSON.stringify({ student_email: student1Email, expires_in_days: 7 }),
   });
   assert.equal(inv1Res.status, 201);
   const inv1 = (await inv1Res.json()).data;
   assert.ok(inv1.code.startsWith('RPL-'));
+  assert.equal(inv1.email_delivery.delivered, true);
+  assert.ok(_getTestInvitationEmail(student1Email)?.invitationLink);
+
+  const invListRes = await fetch(`${baseUrl}/api/mentor/invitations`, {
+    headers: { Authorization: `Bearer ${mentor1Token}` },
+  });
+  assert.equal(invListRes.status, 200);
+  assert.ok((await invListRes.json()).data.some((invitation) => invitation.id === inv1.id));
+
+  const invDetailRes = await fetch(`${baseUrl}/api/mentor/invitations/${inv1.id}`, {
+    headers: { Authorization: `Bearer ${mentor1Token}` },
+  });
+  assert.equal(invDetailRes.status, 200);
+
+  const invResendRes = await fetch(`${baseUrl}/api/mentor/invitations/${inv1.id}/resend`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${mentor1Token}` },
+  });
+  assert.equal(invResendRes.status, 200);
 
   // Validasi publik kode undangan -> 200
   const valRes = await fetch(`${baseUrl}/api/invitations/validate/${inv1.code}`);
@@ -625,18 +746,48 @@ test('ROLE 07: Mentor membuat undangan, validasi kode (valid/revoked/expired), r
 // =========================================================================
 
 test('ROLE 08: Isolasi role & ownership — Mentor vs Pelajar, lintas Mentor, lintas Pelajar, manipulasi user_id', async () => {
+  const examResult = await query(
+    `SELECT e.id
+     FROM exams e
+     JOIN meetings m ON m.id = e.meeting_id
+     WHERE e.type = 'exam_check' AND m.meeting_number = 1
+     ORDER BY e.id
+     LIMIT 1`
+  );
+  assert.equal(examResult.rowCount, 1);
+  const examId = examResult.rows[0].id;
+
+  await query(
+    `INSERT INTO user_learning_progress (user_id, submaterial_id)
+     SELECT $1, s.id
+     FROM submaterials s
+     JOIN meetings m ON m.id = s.meeting_id
+     WHERE m.meeting_number = 1
+     ON CONFLICT (user_id, submaterial_id) DO NOTHING`,
+    [student1Id]
+  );
+
   // 1. Pelajar 1 mengerjakan Exam Check 1 untuk menguji isolasi nilai
-  const startExam = await fetch(`${baseUrl}/api/exams/1/start`, {
+  const startExam = await fetch(`${baseUrl}/api/exams/${examId}/start`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${student1Token}` },
   });
   assert.equal(startExam.status, 201);
   student1AttemptId = (await startExam.json()).data.attempt.id;
 
-  const submitExam = await fetch(`${baseUrl}/api/exams/1/submit`, {
+  const examQuestionsRes = await fetch(`${baseUrl}/api/exams/${examId}/questions`, {
+    headers: { Authorization: `Bearer ${student1Token}` },
+  });
+  const answers = (await examQuestionsRes.json()).data.map((question) => ({
+    question_id: question.id,
+    selected_option_id: question.options[0]?.id,
+  }));
+  assert.ok(answers.every((answer) => answer.selected_option_id != null));
+
+  const submitExam = await fetch(`${baseUrl}/api/exams/${examId}/submit`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${student1Token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ attempt_id: student1AttemptId, answers: [] }),
+    body: JSON.stringify({ attempt_id: student1AttemptId, answers }),
   });
   assert.equal(submitExam.status, 200);
 
@@ -673,7 +824,7 @@ test('ROLE 08: Isolasi role & ownership — Mentor vs Pelajar, lintas Mentor, li
   });
   assert.equal(mentorAsStudent.status, 403);
 
-  const mentorTakeExam = await fetch(`${baseUrl}/api/exams/1/start`, {
+  const mentorTakeExam = await fetch(`${baseUrl}/api/exams/${examId}/start`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${mentor1Token}` },
   });

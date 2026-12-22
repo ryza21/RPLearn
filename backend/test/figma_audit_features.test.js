@@ -183,8 +183,29 @@ test('FIGMA 03: Notifications (Bell Icon) & IDOR ownership protection', async ()
 });
 
 test('FIGMA 04: Security Fix (no answer leak on in_progress attempt), Exam Overview status, & Dashboard study minutes', async () => {
+  const examResult = await query(
+    `SELECT e.id
+     FROM exams e
+     JOIN meetings m ON m.id = e.meeting_id
+     WHERE e.type = 'exam_check' AND m.meeting_number = 1
+     ORDER BY e.id
+     LIMIT 1`
+  );
+  assert.equal(examResult.rowCount, 1);
+  const examId = examResult.rows[0].id;
+
+  await query(
+    `INSERT INTO user_learning_progress (user_id, submaterial_id)
+     SELECT $1, s.id
+     FROM submaterials s
+     JOIN meetings m ON m.id = s.meeting_id
+     WHERE m.meeting_number = 1
+     ON CONFLICT (user_id, submaterial_id) DO NOTHING`,
+    [userAId]
+  );
+
   // 1. Start exam (in_progress)
-  const startRes = await fetch(`${baseUrl}/api/exams/1/start`, {
+  const startRes = await fetch(`${baseUrl}/api/exams/${examId}/start`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${userAToken}` },
   });
@@ -192,10 +213,11 @@ test('FIGMA 04: Security Fix (no answer leak on in_progress attempt), Exam Overv
   const attemptId = (await startRes.json()).data.attempt.id;
 
   // 2. Ambil soal pertama & simpan draft
-  const qRes = await fetch(`${baseUrl}/api/exams/1/questions`, {
+  const qRes = await fetch(`${baseUrl}/api/exams/${examId}/questions`, {
     headers: { Authorization: `Bearer ${userAToken}` },
   });
-  const firstQ = (await qRes.json()).data[0];
+  const examQuestions = (await qRes.json()).data;
+  const firstQ = examQuestions[0];
 
   await fetch(`${baseUrl}/api/attempts/${attemptId}/answers/${firstQ.id}`, {
     method: 'PUT',
@@ -223,14 +245,20 @@ test('FIGMA 04: Security Fix (no answer leak on in_progress attempt), Exam Overv
   const overviewJson = await overviewInProg.json();
   assert.ok(overviewJson.summary);
   assert.ok(overviewJson.summary.in_progress_count >= 1);
-  const exam1 = overviewJson.data.find((e) => e.id === 1);
+  const exam1 = overviewJson.data.find((e) => e.id === examId);
   assert.equal(exam1.user_status, 'in_progress');
 
   // 5. Submit exam & cek Dashboard total_study_minutes
-  const submitRes = await fetch(`${baseUrl}/api/exams/1/submit`, {
+  const submitRes = await fetch(`${baseUrl}/api/exams/${examId}/submit`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${userAToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ attempt_id: attemptId }),
+    body: JSON.stringify({
+      attempt_id: attemptId,
+      answers: examQuestions.map((question) => ({
+        question_id: question.id,
+        selected_option_id: question.options[0]?.id,
+      })),
+    }),
   });
   assert.equal(submitRes.status, 200);
 

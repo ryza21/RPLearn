@@ -1,4 +1,5 @@
 import { pool } from '../config/db.js';
+import { publishCreatedNotification } from './notificationStreamService.js';
 
 /**
  * Event Producer terpusat untuk menyimpan notifikasi pengguna dengan pencegahan duplikasi (event_key).
@@ -18,7 +19,9 @@ export async function createNotification(
     [userId, type, title, message, eventKey]
   );
 
-  return result.rows[0] || null;
+  const notification = result.rows[0] || null;
+  if (dbClient === pool) publishCreatedNotification(notification);
+  return notification;
 }
 
 /**
@@ -43,10 +46,10 @@ export async function notifyInvitationCreated({ mentorId, invitationId, code, st
  * Event 2: Pelajar menerima & menggunakan undangan Mentor untuk mendaftar
  */
 export async function notifyStudentJoinedInvitation(
-  { mentorId, studentId, studentName, invitationId },
+  { mentorId, studentId, studentName, invitationId, emailVerified = false },
   dbClient = pool
 ) {
-  await createNotification(
+  const mentorNotification = await createNotification(
     {
       userId: mentorId,
       type: 'student_joined',
@@ -57,16 +60,20 @@ export async function notifyStudentJoinedInvitation(
     dbClient
   );
 
-  await createNotification(
+  const studentNotification = await createNotification(
     {
       userId: studentId,
       type: 'welcome',
       title: 'Selamat Datang di RPLearn',
-      message: 'Akun Anda telah terhubung dengan Mentor. Verifikasi email untuk mulai belajar.',
+      message: emailVerified
+        ? 'Akun Anda telah terhubung dengan Mentor. Selamat belajar di RPLearn!'
+        : 'Akun Anda telah terhubung dengan Mentor. Verifikasi email untuk mulai belajar.',
       eventKey: `student_welcome:${studentId}`,
     },
     dbClient
   );
+
+  return [mentorNotification, studentNotification].filter(Boolean);
 }
 
 /**
@@ -118,7 +125,7 @@ export async function notifyMentorApprovalDecision(
   dbClient = pool
 ) {
   const isApproved = decision === 'approved';
-  await createNotification(
+  return createNotification(
     {
       userId: mentorId,
       type: 'mentor_approval',

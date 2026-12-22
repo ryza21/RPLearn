@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 // In-memory capture ONLY used in automated test environment (never exposed via HTTP API)
 const testCapture = {
   emails: new Map(),
+  invitations: new Map(),
   otps: new Map(),
   passwordResets: new Map(),
 };
@@ -31,6 +32,13 @@ export function _getTestPhoneOtp(phone) {
   return testCapture.otps.get(String(phone)) || null;
 }
 
+export function _getTestInvitationEmail(email) {
+  if (process.env.NODE_ENV !== 'test' && process.env.RPLEARN_TEST_CAPTURE !== 'true') {
+    return null;
+  }
+  return testCapture.invitations.get(String(email).toLowerCase()) || null;
+}
+
 export function _getTestPasswordResetToken(email) {
   if (process.env.NODE_ENV !== 'test' && process.env.RPLEARN_TEST_CAPTURE !== 'true') {
     return null;
@@ -40,9 +48,19 @@ export function _getTestPasswordResetToken(email) {
 
 export function _clearTestNotifications() {
   testCapture.emails.clear();
+  testCapture.invitations.clear();
   testCapture.otps.clear();
   testCapture.passwordResets.clear();
   testMailTransportOverride = null;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function getSmtpTransporter() {
@@ -128,6 +146,37 @@ export async function sendVerificationEmail({ to, name, token, expiresAt }) {
   if (env.NODE_ENV !== 'production') {
     console.info(`[RPLearn Email Service - DEV] Verifikasi email untuk ${normalizedEmail} (${name}) berlaku hingga ${expiresAt.toISOString()}`);
   }
+
+  return {
+    delivered: false,
+    provider: 'unconfigured-dev-fallback',
+    status: 'provider_not_configured',
+    note: 'Provider SMTP belum dikonfigurasi di .env (EMAIL_PROVIDER=smtp, SMTP_HOST, SMTP_USER, SMTP_PASS).',
+  };
+}
+
+export async function sendInvitationEmail({ to, invitationLink, expiresAt }) {
+  const normalizedEmail = String(to || '').trim().toLowerCase();
+  if (!normalizedEmail) {
+    return { delivered: false, provider: 'none', status: 'recipient_not_provided' };
+  }
+
+  if (process.env.NODE_ENV === 'test' || process.env.RPLEARN_TEST_CAPTURE === 'true') {
+    testCapture.invitations.set(normalizedEmail, { invitationLink, expiresAt });
+    if (!testMailTransportOverride) {
+      return { delivered: true, provider: 'test-capture', status: 'queued' };
+    }
+  }
+
+  const safeLink = escapeHtml(invitationLink);
+  const smtpResult = await dispatchEmailViaSmtp({
+    to: normalizedEmail,
+    subject: 'Undangan bergabung di RPLearn',
+    text: `Anda diundang untuk bergabung sebagai Pelajar di RPLearn. Daftar melalui tautan berikut:\n${invitationLink}\n\nUndangan berlaku hingga ${new Date(expiresAt).toISOString()}.`,
+    html: `<p>Anda diundang untuk bergabung sebagai Pelajar di RPLearn.</p><p><a href="${safeLink}">Terima undangan dan daftar</a></p><p>Undangan berlaku hingga ${escapeHtml(new Date(expiresAt).toISOString())}.</p>`,
+  });
+
+  if (smtpResult) return smtpResult;
 
   return {
     delivered: false,

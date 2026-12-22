@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool, query } from '../config/db.js';
 import { env } from '../config/env.js';
-import { safeUnlinkFile } from '../middleware/upload.js';
+import { deleteProfileAvatarFile, safeUnlinkFile } from '../middleware/upload.js';
 import {
   validateMentorTeacherPayload,
   validateMentorLecturerPayload,
@@ -22,7 +22,13 @@ import {
 import { sha256, generateSecureToken } from '../services/cryptoService.js';
 import { sendPasswordResetEmail } from '../services/notificationService.js';
 import { notifyStudentJoinedInvitation } from '../services/notificationEventService.js';
-import { authenticateWithGoogleToken, isGoogleOAuthConfigured } from '../services/googleAuthService.js';
+import { publishCreatedNotification } from '../services/notificationStreamService.js';
+import {
+  authenticateWithGoogleAuthorizationCode,
+  authenticateWithGoogleToken,
+  getGoogleProfileFromAuthorizationCode,
+  isGoogleOAuthConfigured,
+} from '../services/googleAuthService.js';
 
 function mapUniqueConstraintError(err) {
   const constraint = err.constraint || '';
@@ -409,7 +415,7 @@ export async function registerStudentSchool(req, res, next) {
     await markInvitationUsed(client, invitation.id, user.id);
 
     // 4b. Buat notifikasi ke Mentor & sambutan ke Pelajar secara atomik
-    await notifyStudentJoinedInvitation(
+    const createdNotifications = await notifyStudentJoinedInvitation(
       { mentorId: invitation.mentor_id, studentId: user.id, studentName: user.name, invitationId: invitation.id },
       client
     );
@@ -418,6 +424,7 @@ export async function registerStudentSchool(req, res, next) {
     const emailVerif = await issueEmailVerification(user, client);
 
     await client.query('COMMIT');
+    createdNotifications.forEach(publishCreatedNotification);
 
     res.status(201).json({
       success: true,
@@ -533,13 +540,14 @@ export async function registerStudentUniversity(req, res, next) {
     );
 
     await markInvitationUsed(client, invitation.id, user.id);
-    await notifyStudentJoinedInvitation(
+    const createdNotifications = await notifyStudentJoinedInvitation(
       { mentorId: invitation.mentor_id, studentId: user.id, studentName: user.name, invitationId: invitation.id },
       client
     );
     const emailVerif = await issueEmailVerification(user, client);
 
     await client.query('COMMIT');
+    createdNotifications.forEach(publishCreatedNotification);
 
     res.status(201).json({
       success: true,
@@ -1015,10 +1023,33 @@ export async function getProfile(req, res, next) {
   }
 }
 
+export async function uploadProfileAvatar(req, res, next) {
+  try {
+    if (!req.file?.filename) {
+      return res.status(400).json({
+        success: false,
+        status: 'error',
+        message: 'Pilih foto profil terlebih dahulu.',
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      status: 'success',
+      data: {
+        avatar_url: `/uploads/avatars/${req.file.filename}`,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateProfile(req, res, next) {
   try {
     const userId = req.user.id;
     const { name, full_name, avatar_url, study_start_date, study_end_date } = req.body;
+    const removeAvatar = req.body.remove_avatar === true;
     const targetName = (full_name || name || '').trim();
 
     if (!targetName || targetName.length < 2) {
@@ -1029,19 +1060,32 @@ export async function updateProfile(req, res, next) {
       });
     }
 
+    const previousAvatar = removeAvatar
+      ? await query('SELECT avatar_url FROM users WHERE id = $1', [userId])
+      : null;
     const result = await query(
       `UPDATE users 
        SET name = $1, 
-           avatar_url = COALESCE($2, avatar_url),
-           study_start_date = COALESCE($3, study_start_date),
-           study_end_date = COALESCE($4, study_end_date),
+           avatar_url = CASE WHEN $2 THEN NULL ELSE COALESCE($3, avatar_url) END,
+           study_start_date = COALESCE($4, study_start_date),
+           study_end_date = COALESCE($5, study_end_date),
            updated_at = NOW() 
-       WHERE id = $5 
+       WHERE id = $6
        RETURNING id, name, email, phone, role, avatar_url, study_start_date, study_end_date, updated_at`,
-      [targetName, avatar_url || null, study_start_date || null, study_end_date || null, userId]
+      [
+        targetName,
+        removeAvatar,
+        avatar_url || null,
+        study_start_date || null,
+        study_end_date || null,
+        userId,
+      ]
     );
 
     const updatedUser = result.rows[0];
+    if (removeAvatar) {
+      deleteProfileAvatarFile(previousAvatar.rows[0]?.avatar_url);
+    }
 
     res.status(200).json({
       success: true,
@@ -1230,20 +1274,58 @@ export function getGoogleAuthConfig(req, res) {
   });
 }
 
+export async function getGoogleIdentity(req, res, next) {
+  try {
+    const profile = await getGoogleProfileFromAuthorizationCode(req.body?.code);
+    res.status(200).json({
+      success: true,
+      status: 'success',
+      data: {
+        profile: {
+          name: profile.name,
+          email: profile.email,
+        },
+      },
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({
+        success: false,
+        status: 'error',
+        message: err.message,
+      });
+    }
+    next(err);
+  }
+}
+
 /**
- * Login / Account Linking dengan Google OAuth 2.0 / OpenID Connect
+ * Login, pendaftaran Pelajar otomatis, dan penautan akun dengan Google OAuth 2.0 / OpenID Connect
  * POST /api/auth/google
- * Body: { "id_token": "<Google ID Token>" }
+ * Body: { "code": "<Google authorization code>", "invitation_code"?: "...", "terms_accepted": true }
  */
 export async function loginWithGoogle(req, res, next) {
   try {
-    const { id_token } = req.body || {};
-    const result = await authenticateWithGoogleToken(id_token);
+    const {
+      code,
+      id_token,
+      invitation_code: invitationCode,
+      terms_accepted: termsAccepted,
+    } = req.body || {};
+    const registrationOptions = {
+      invitationCode,
+      termsAccepted: termsAccepted === true,
+    };
+    const result = code
+      ? await authenticateWithGoogleAuthorizationCode(code, registrationOptions)
+      : await authenticateWithGoogleToken(id_token, registrationOptions);
 
     res.status(200).json({
       success: true,
       status: 'success',
-      message: result.account_linked
+      message: result.account_created
+        ? 'Akun Pelajar berhasil dibuat dan login dengan Google.'
+        : result.account_linked
         ? 'Login dengan Google berhasil dan akun telah ditautkan.'
         : 'Login dengan Google berhasil.',
       data: result,

@@ -40,8 +40,8 @@ export default function LoginForm({ onAuthenticated, onRegisterClick }) {
     setIsSubmitting(true);
 
     try {
-      await api.login(email, password);
-      onAuthenticated();
+      const response = await api.login(email, password);
+      onAuthenticated(response.data?.user);
     } catch (error) {
       showNotice(error.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
@@ -53,9 +53,9 @@ export default function LoginForm({ onAuthenticated, onRegisterClick }) {
     setMessage('');
     setIsSubmitting(true);
     try {
-      const accessToken = await signInWithGoogle();
-      await api.googleLogin(accessToken);
-      onAuthenticated();
+      const authorizationCode = await signInWithGoogle();
+      const response = await api.googleLogin(authorizationCode);
+      onAuthenticated(response.data?.user);
     } catch (error) {
       showNotice(error.message || 'Login dengan Google gagal.');
     } finally {
@@ -152,8 +152,11 @@ export default function LoginForm({ onAuthenticated, onRegisterClick }) {
             d="M12 4.38c1.62 0 3.06.56 4.21 1.65l3.16-3.16C17.45 1.09 14.97 0 12 0A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 4.38 12 4.38Z"
           />
         </svg>
-        Login dengan Google
+        Lanjutkan dengan Google
       </button>
+      <p className="login-google-note">
+        Akun baru dibuat sebagai Pelajar. Dengan melanjutkan, Anda menyetujui syarat dan ketentuan RPLearn.
+      </p>
 
       <p className="login-register-prompt">
         Belum punya akun?{' '}
