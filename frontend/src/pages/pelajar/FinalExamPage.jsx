@@ -79,6 +79,12 @@ export default function FinalExamPage({
   const answeredPercent = questions.length
     ? (answeredCount / questions.length) * 100
     : 0;
+  const questionPageSize = 15;
+  const questionPageStart = Math.floor(currentQuestionIndex / questionPageSize) * questionPageSize;
+  const visibleQuestions = questions.slice(
+    questionPageStart,
+    questionPageStart + questionPageSize
+  );
 
   return (
     <div className="dashboard-shell exam-shell final-exam-shell">
@@ -243,7 +249,8 @@ export default function FinalExamPage({
             <section className="final-exam-navigation-card">
               <h2>Navigasi Soal</h2>
               <div className="final-exam-number-grid">
-                {questions.map((question, index) => {
+                {visibleQuestions.map((question, visibleIndex) => {
+                  const index = questionPageStart + visibleIndex;
                   const isAnswered = answers[question.id] != null;
                   return (
                     <button
@@ -262,6 +269,28 @@ export default function FinalExamPage({
                   );
                 })}
               </div>
+              <nav className="final-exam-navigation-pages" aria-label="Kelompok soal">
+                <button
+                  type="button"
+                  disabled={questionPageStart === 0}
+                  onClick={() => onQuestionChange(questionPageStart - 1)}
+                  aria-label="Kelompok soal sebelumnya"
+                >
+                  ‹
+                </button>
+                <span>
+                  {questionPageStart + 1}–{Math.min(questionPageStart + questionPageSize, questions.length)}
+                  {' '}dari {questions.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={questionPageStart + questionPageSize >= questions.length}
+                  onClick={() => onQuestionChange(questionPageStart + questionPageSize)}
+                  aria-label="Kelompok soal berikutnya"
+                >
+                  ›
+                </button>
+              </nav>
               <div className="final-exam-legend">
                 <span><i className="is-answered" /> Sudah dijawab</span>
                 <span><i className="is-current" /> Sedang dikerjakan</span>

@@ -553,6 +553,35 @@
   color: #fff;
 }
 
+.final-exam-navigation-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  color: #7189ab;
+  font-size: 10px;
+}
+
+.final-exam-navigation-pages button {
+  display: grid;
+  width: 28px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #e2ebf8;
+  border-radius: 6px;
+  background: #fff;
+  color: #4a6b99;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.final-exam-navigation-pages button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .final-exam-legend {
   display: grid;
   gap: 8px;
