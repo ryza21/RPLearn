@@ -169,43 +169,48 @@
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-rows: none;
-  grid-auto-rows: minmax(56px, auto);
-  align-content: start;
+  grid-template-rows: repeat(4, minmax(68px, 1fr));
+  grid-auto-rows: minmax(68px, 1fr);
+  align-content: stretch;
   gap: 7px;
   padding: 1px 2px 3px 0;
 }
 
 .exam-check-row {
   display: grid;
-  min-height: 56px;
-  grid-template-columns: 30px 22px minmax(0, 1fr) minmax(125px, 1fr) minmax(112px, 0.9fr) 10px;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: 36px 40px minmax(0, 1fr) 136px 124px 12px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   border: 1px solid #eaf0f9;
-  border-radius: 7px;
-  padding: 7px 9px;
+  border-radius: 10px;
+  padding: 8px 12px;
   background: #fff;
+  box-shadow: 0 2px 6px rgb(42 79 132 / 5%);
 }
 
 .exam-module-number {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   border-radius: 50%;
   background: #e7f1ff;
   color: #147cfa;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .exam-row-icon {
-  width: 22px;
-  height: 22px;
+  box-sizing: border-box;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
   border: 1px solid #d5e8ff;
-  border-radius: 5px;
-  padding: 4px;
+  border-radius: 50%;
+  padding: 8px;
   background: #f4f9ff;
 }
 
@@ -233,15 +238,19 @@
 
 .exam-row-copy small {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 3px;
+  overflow: hidden;
   color: #91a3bd;
   font-size: 9px;
+  white-space: nowrap;
 }
 
 .exam-row-copy small svg {
   width: 11px;
   height: 11px;
+  flex: 0 0 11px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -258,25 +267,34 @@
 
 .exam-row-score {
   display: grid;
-  justify-items: start;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
   gap: 2px;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .exam-status-pill {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 5px;
+  overflow: hidden;
   border-radius: 99px;
   padding: 4px 7px;
   background: #edf4ff;
   color: #4884d6;
   font-size: 9px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .exam-status-pill i {
   width: 7px;
   height: 7px;
+  flex: 0 0 7px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -299,27 +317,37 @@
 .exam-status-pill.is-locked {
   background: #edf5ff;
   color: #4884d6;
-  white-space: normal;
 }
 
 .exam-status-pill.is-unavailable {
   background: #f3f4f6;
   color: #8a96a6;
-  white-space: normal;
 }
 
 .exam-row-score small {
+  justify-self: stretch;
   color: #8a9db7;
   font-size: 8px;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .exam-row-score strong {
+  justify-self: stretch;
   color: #3561a2;
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .exam-row-button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 27px;
+  overflow: hidden;
   border: 1px solid #087bfa;
   border-radius: 99px;
   padding: 0 9px;
@@ -327,6 +355,7 @@
   color: #fff;
   font: inherit;
   font-size: 9px;
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -349,7 +378,6 @@
   opacity: 1;
   cursor: pointer;
   line-height: 1.15;
-  white-space: normal;
 }
 
 .exam-row-button.is-locked:hover {
@@ -370,7 +398,6 @@
   opacity: 1;
   cursor: not-allowed;
   line-height: 1.15;
-  white-space: normal;
 }
 
 .exam-row-chevron {
@@ -1497,9 +1524,18 @@
   }
 
   .exam-check-row {
-    min-height: clamp(60px, 7.5vh, 74px);
-    grid-template-columns: 34px 25px minmax(0, 1fr) minmax(120px, 1fr) minmax(110px, 0.9fr) 10px;
+    grid-template-columns: 40px 44px minmax(0, 1fr) 128px 118px 12px;
     gap: 10px;
+  }
+
+  .exam-module-number {
+    width: 40px;
+    height: 40px;
+  }
+
+  .exam-row-icon {
+    width: 44px;
+    height: 44px;
   }
 
   .exam-row-copy strong {
@@ -1646,9 +1682,21 @@
   }
 
   .exam-check-row {
-    grid-template-columns: 28px 20px minmax(70px, 1fr) minmax(98px, 1fr) minmax(92px, 0.9fr) 8px;
-    gap: 6px;
+    grid-template-columns: 30px 34px minmax(0, 1fr) 92px 92px 8px;
+    gap: 7px;
     padding: 6px;
+  }
+
+  .exam-module-number {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .exam-row-icon {
+    width: 34px;
+    height: 34px;
+    padding: 7px;
   }
 
   .exam-row-button {
@@ -1770,8 +1818,21 @@
   }
 
   .exam-check-row {
-    grid-template-columns: 30px 20px minmax(70px, 1fr) minmax(98px, 1fr) minmax(92px, 0.9fr) 8px;
-    gap: 7px;
+    grid-template-columns: 30px 34px minmax(0, 1fr) 82px 82px 8px;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .exam-module-number {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .exam-row-icon {
+    width: 34px;
+    height: 34px;
+    padding: 7px;
   }
 
   .exam-quiz-title-card {
@@ -1789,7 +1850,21 @@
 
 @media (max-width: 420px) {
   .exam-check-row {
-    grid-template-columns: 28px 18px minmax(0, 1fr) 88px 8px;
+    grid-template-columns: 28px 30px minmax(0, 1fr) 84px 8px;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .exam-module-number {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+
+  .exam-row-icon {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
   }
 
   .exam-row-score {
@@ -1821,14 +1896,50 @@
   }
 
   .exam-quiz-title-card {
-    min-height: 112px;
+    min-height: 116px;
     grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    row-gap: 8px;
     padding: 14px 18px;
   }
 
   .exam-title-icon {
     width: 48px;
     height: 48px;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .exam-quiz-title-copy {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .exam-quiz-title-copy h1 {
+    line-height: 1.25;
+  }
+
+  .exam-quiz-title-copy p {
+    overflow: hidden;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .exam-mode-pill {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 3px;
+  }
+
+  .exam-quiz-metadata {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    gap: 8px;
+    margin-top: 0;
   }
 
   .exam-quiz-title-copy h1 {
@@ -2265,28 +2376,27 @@
   }
 
   .exam-check-list {
-    grid-template-rows: none;
-    grid-auto-rows: minmax(76px, auto);
+    grid-template-rows: repeat(4, minmax(76px, 1fr));
+    grid-auto-rows: minmax(76px, 1fr);
     gap: 10px;
   }
 
   .exam-check-row {
-    min-height: 76px;
-    grid-template-columns: 42px 32px minmax(0, 1fr) minmax(140px, 1fr) minmax(125px, 0.9fr) 14px;
-    gap: 13px;
+    grid-template-columns: 44px 48px minmax(0, 1fr) 136px 124px 14px;
+    gap: 12px;
     padding: 10px 14px;
   }
 
   .exam-module-number {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     font-size: 16px;
   }
 
   .exam-row-icon {
-    width: 30px;
-    height: 30px;
-    padding: 5px;
+    width: 48px;
+    height: 48px;
+    padding: 10px;
   }
 
   .exam-row-copy {
@@ -2309,7 +2419,7 @@
 
   .exam-status-pill {
     gap: 7px;
-    padding: 6px 10px;
+    padding: 3px 9px;
     font-size: 12px;
   }
 
@@ -2323,7 +2433,7 @@
   }
 
   .exam-row-score strong {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .exam-row-button {
