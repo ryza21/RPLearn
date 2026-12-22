@@ -13,8 +13,8 @@
   display: flex;
   position: relative;
   z-index: 1;
-  height: 28px;
-  flex: 0 0 28px;
+  height: 30px;
+  flex: 0 0 30px;
   align-items: center;
   justify-content: flex-start;
   margin-bottom: 14px;
@@ -34,33 +34,28 @@
   z-index: 1;
   display: grid;
   align-content: start;
-  gap: 7px;
-}
-
-.instructor-nav-group {
-  display: grid;
-  gap: 2px;
+  gap: 8px;
 }
 
 .instructor-nav-item {
   display: flex;
-  min-height: 34px;
+  min-height: 36px;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   border: 0;
   border-radius: 8px;
   padding: 0 10px;
   background: transparent;
   color: #647d9f;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
 }
 
 .instructor-nav-item svg {
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -77,27 +72,6 @@
 .instructor-nav-item:disabled {
   cursor: not-allowed;
   opacity: .8;
-}
-
-.instructor-nav-subitem {
-  min-height: 28px;
-  border: 0;
-  border-radius: 6px;
-  padding: 0 4px 0 39px;
-  background: transparent;
-  color: #8497b1;
-  font: inherit;
-  font-size: 10px;
-  text-align: left;
-}
-
-.instructor-nav-subitem:disabled {
-  cursor: not-allowed;
-}
-
-.instructor-nav-subitem.is-active {
-  color: #2478d8;
-  font-weight: 700;
 }
 
 .instructor-sidebar-decoration {
@@ -147,18 +121,13 @@
   }
 
   .instructor-sidebar-nav {
-    gap: 4px;
+    gap: 5px;
   }
 
   .instructor-nav-item {
-    min-height: 34px;
+    min-height: 36px;
     gap: 7px;
     padding: 0 7px;
-    font-size: 10px;
-  }
-
-  .instructor-nav-subitem {
-    padding-left: 31px;
-    font-size: 9px;
+    font-size: 11px;
   }
 }

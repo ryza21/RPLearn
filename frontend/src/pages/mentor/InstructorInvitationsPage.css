@@ -1,5 +1,5 @@
 .invitation-content {
-  gap: 15px;
+  gap: 17px;
 }
 
 .invitation-compose-grid,
@@ -7,14 +7,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(230px, .65fr);
   align-items: start;
-  gap: 14px;
+  gap: 16px;
 }
 
 .invitation-card {
   min-width: 0;
   border: 1px solid #e6edf6;
   border-radius: 9px;
-  padding: 16px;
+  padding: 18px;
   background: #fff;
   box-shadow: 0 2px 7px rgb(34 76 129 / 4%);
 }
@@ -22,39 +22,39 @@
 .invitation-card h2 {
   margin: 0;
   color: #315783;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .invitation-compose-card {
   display: grid;
-  gap: 8px;
+  gap: 9px;
 }
 
 .invitation-compose-card > p,
 .invitation-history-card > p {
   margin: -4px 0 4px;
   color: #8b9db4;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 .invitation-compose-card label {
   margin-top: 2px;
   color: #567194;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .invitation-compose-card input {
   width: 100%;
-  min-height: 36px;
+  min-height: 38px;
   border: 1px solid #e3ebf7;
   border-radius: 6px;
   padding: 0 10px;
   background: #fff;
   color: #38577d;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .invitation-compose-card input::placeholder {
@@ -75,11 +75,11 @@
 .invitation-secondary-button,
 .invitation-danger-button,
 .invitation-detail-button {
-  min-height: 32px;
+  min-height: 34px;
   border-radius: 6px;
   padding: 0 11px;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -131,41 +131,41 @@
 }
 
 .invitation-guide-card {
-  padding: 16px 14px;
+  padding: 18px 16px;
 }
 
 .invitation-guide-card ol {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin: 12px 0 0;
   padding: 0;
   color: #788eab;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   list-style: none;
 }
 
 .invitation-guide-card li {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
-  gap: 7px;
+  gap: 8px;
 }
 
 .invitation-guide-card li > span {
   display: grid;
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
   place-items: center;
   border-radius: 50%;
   background: #eaf3ff;
   color: #287bdc;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
 .invitation-history-card {
-  padding: 16px 15px 12px;
+  padding: 18px 17px 14px;
 }
 
 .invitation-history-card > p {
@@ -181,15 +181,15 @@
   width: 100%;
   border-collapse: collapse;
   color: #526e94;
-  font-size: 10px;
+  font-size: 11px;
   text-align: left;
 }
 
 .invitation-table th {
-  padding: 8px 9px;
+  padding: 9px 10px;
   background: #f3f7fc;
   color: #8296b1;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -203,7 +203,7 @@
 
 .invitation-table td {
   border-bottom: 1px solid #edf2f8;
-  padding: 7px 9px;
+  padding: 8px 10px;
   white-space: nowrap;
 }
 
@@ -217,20 +217,20 @@
 }
 
 .invitation-detail-button {
-  min-height: 25px;
-  padding: 0 9px;
-  font-size: 9px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 10px;
 }
 
 .invitation-status {
   display: inline-flex;
-  min-height: 19px;
+  min-height: 21px;
   align-items: center;
   border-radius: 99px;
   padding: 2px 8px;
   background: #fff1d7;
   color: #a26b13;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -242,7 +242,8 @@
 }
 
 .invitation-status.is-expired,
-.invitation-status.is-revoked {
+.invitation-status.is-revoked,
+.invitation-status.is-rejected {
   background: #f1f3f6;
   color: #77869a;
 }
@@ -251,7 +252,7 @@
 .invitation-manage-hint {
   padding: 18px 8px;
   color: #8295af;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -261,7 +262,7 @@
   border: 1px solid transparent;
   border-radius: 7px;
   padding: 10px 12px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
@@ -295,40 +296,40 @@
   background: transparent;
   color: #176fce;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .invitation-detail-heading {
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 
 .invitation-back-button {
   justify-self: start;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   border: 1px solid #d5e4f7;
   border-radius: 6px;
-  padding: 6px 9px;
+  padding: 7px 10px;
   background: #fff;
   color: #2874cc;
   font: inherit;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
 }
 
 .invitation-detail-heading h1 {
   margin: 0;
   color: #214778;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
 }
 
 .invitation-detail-heading p {
   margin: 0;
   color: #8195af;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .invitation-detail-grid {
@@ -336,7 +337,7 @@
 }
 
 .invitation-details-card {
-  padding: 15px;
+  padding: 17px;
 }
 
 .invitation-card-title {
@@ -353,46 +354,46 @@
 
 .invitation-information > div {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   border-bottom: 1px solid #edf2f8;
-  padding: 9px 0;
+  padding: 10px 0;
 }
 
 .invitation-information dt {
   color: #8497b1;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .invitation-information dd {
   margin: 0;
   color: #315783;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .invitation-status-note {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   margin-top: 10px;
   border-radius: 6px;
-  padding: 10px;
+  padding: 11px;
   background: #f2f7fd;
   color: #8295af;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
 .invitation-status-note strong {
   color: #2874cc;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .invitation-manage-card {
   display: grid;
   justify-items: start;
-  gap: 8px;
-  padding: 15px;
+  gap: 10px;
+  padding: 17px;
 }
 
 .invitation-manage-card .invitation-manage-hint {
@@ -415,7 +416,7 @@
 .invitation-confirm-dialog {
   width: min(390px, 100%);
   border-radius: 9px;
-  padding: 19px;
+  padding: 21px;
   background: #fff;
   box-shadow: 0 16px 45px rgb(20 39 68 / 24%);
 }
@@ -423,13 +424,13 @@
 .invitation-confirm-dialog h2 {
   margin: 0 0 5px;
   color: #315783;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .invitation-confirm-dialog > p {
   margin: 0 0 12px;
   color: #8093ad;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -441,7 +442,7 @@
   padding: 10px;
   background: #fff1f1;
   color: #a16868;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
@@ -453,7 +454,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 @media (max-width: 950px) {
@@ -465,19 +466,19 @@
 
 @media (max-width: 640px) {
   .invitation-content {
-    padding: 18px 14px 26px;
+    padding: 20px 14px 28px;
   }
 
   .invitation-card {
-    padding: 13px;
+    padding: 15px;
   }
 
   .invitation-history-card {
-    padding: 13px 10px 10px;
+    padding: 15px 12px 12px;
   }
 
   .invitation-table {
-    min-width: 520px;
+    min-width: 540px;
   }
 
   .invitation-confirm-dialog {

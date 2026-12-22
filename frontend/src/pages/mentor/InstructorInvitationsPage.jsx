@@ -20,6 +20,7 @@ function getStatus(status) {
   const statuses = {
     pending: { label: 'Menunggu respons', className: 'is-pending' },
     used: { label: 'Diterima', className: 'is-accepted' },
+    rejected: { label: 'Ditolak', className: 'is-rejected' },
     expired: { label: 'Kedaluwarsa', className: 'is-expired' },
     revoked: { label: 'Dibatalkan', className: 'is-revoked' },
   };

@@ -1,9 +1,9 @@
 .instructor-topbar {
   display: flex;
-  min-height: 54px;
+  min-height: 58px;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
   border-bottom: 1px solid #e8eff8;
   padding: 8px clamp(18px, 3vw, 36px);
   background: #fff;
@@ -14,7 +14,7 @@
   align-items: center;
   gap: 9px;
   color: #8295af;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .instructor-breadcrumb i {
@@ -33,13 +33,13 @@
   display: flex;
   align-items: center;
   color: #38577d;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .instructor-account-trigger {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   border: 0;
   padding: 0;
   background: transparent;
@@ -50,18 +50,18 @@
 
 .instructor-account-avatar {
   display: grid;
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
   place-items: center;
-  flex: 0 0 25px;
+  flex: 0 0 28px;
   border-radius: 50%;
   background: #e8f1ff;
   color: #347bd1;
 }
 
 .instructor-account-avatar svg {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -92,7 +92,7 @@
   top: calc(100% + 9px);
   right: 0;
   z-index: 20;
-  width: 160px;
+  width: 175px;
   border: 1px solid #e4ecf8;
   border-radius: 8px;
   padding: 5px;
@@ -105,11 +105,11 @@
   width: 100%;
   border: 0;
   border-radius: 5px;
-  padding: 9px 10px;
+  padding: 10px 11px;
   background: transparent;
   color: #526b92;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
@@ -135,7 +135,7 @@
 
 @media (max-width: 640px) {
   .instructor-topbar {
-    min-height: 48px;
-    padding: 7px 12px;
+    min-height: 52px;
+    padding: 8px 13px;
   }
 }

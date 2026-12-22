@@ -11,6 +11,11 @@ import {
   getStudentCalendar,
 } from '../controllers/studentController.js';
 import {
+  acceptStudentInvitation,
+  getStudentInvitations,
+  rejectStudentInvitation,
+} from '../controllers/studentInvitationController.js';
+import {
   authenticateToken,
   requireActiveAccount,
   requireRole,
@@ -26,6 +31,9 @@ router.get('/dashboard', getStudentDashboard);
 router.get('/profile', getStudentProfile);
 router.put('/profile', updateStudentProfile);
 router.get('/mentor', getConnectedMentor);
+router.get('/invitations', getStudentInvitations);
+router.post('/invitations/:id/accept', acceptStudentInvitation);
+router.post('/invitations/:id/reject', rejectStudentInvitation);
 router.get('/learning-progress', getStudentLearningProgress);
 router.get('/exam-results', getStudentExamResults);
 router.get('/exam-results/:id', getStudentExamResultById);

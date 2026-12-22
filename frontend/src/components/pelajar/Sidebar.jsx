@@ -33,6 +33,16 @@ const navigationItems = [
       </svg>
     ),
   },
+  {
+    id: 'student-invitations',
+    label: 'Undangan',
+    icon: (
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <rect x="2.5" y="4" width="15" height="12" rx="2" />
+        <path d="m3.5 5.5 6.5 5 6.5-5" />
+      </svg>
+    ),
+  },
 ];
 
 export default function Sidebar({

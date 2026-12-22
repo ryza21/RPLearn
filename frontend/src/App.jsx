@@ -9,6 +9,7 @@ import InstructorExamPage from './pages/mentor/InstructorExamPage';
 import InstructorProfilePage from './pages/mentor/InstructorProfilePage';
 import MaterialsPage from './pages/pelajar/MaterialsPage';
 import ProfilePage from './pages/pelajar/ProfilePage';
+import StudentInvitationsPage from './pages/pelajar/StudentInvitationsPage';
 import RegistrationPage from './pages/regis/RegistrationPage';
 
 const CURRENT_PAGE_KEY = 'rplearn_current_page';
@@ -22,6 +23,7 @@ const AUTHENTICATED_PAGES = new Set([
   'materials',
   'exams',
   'profile',
+  'student-invitations',
 ]);
 const INSTRUCTOR_ROLES = new Set(['instructor', 'mentor']);
 
@@ -152,6 +154,15 @@ export default function App() {
         onNavigate={handleNavigate}
         initialMeetingNumber={pendingExamMeetingNumber}
         onInitialExamHandled={handleInitialExamHandled}
+      />
+    );
+  }
+
+  if (currentPage === 'student-invitations') {
+    return (
+      <StudentInvitationsPage
+        onLogout={handleLogout}
+        onNavigate={handleNavigate}
       />
     );
   }

@@ -7,6 +7,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function runSeeds() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ Seeding dinonaktifkan di production.');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (process.env.ENABLE_DEMO_SEED !== 'true') {
+    console.error('❌ Untuk seeding lokal, set ENABLE_DEMO_SEED=true terlebih dahulu.');
+    process.exitCode = 1;
+    return;
+  }
+
   const seedsDir = path.join(__dirname, 'seeds');
   console.log('🌱 Memulai proses seeding data...');
 

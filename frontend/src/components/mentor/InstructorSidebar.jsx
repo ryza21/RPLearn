@@ -4,22 +4,9 @@ import './InstructorSidebar.css';
 const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', page: 'instructor' },
   { id: 'invitations', label: 'Undang Pelajar', icon: 'invite', page: 'invitations' },
-  {
-    id: 'materials',
-    label: 'Materi RPL',
-    icon: 'book',
-    page: 'materials-admin',
-    children: [{ id: 'materials-list', label: 'Daftar Modul', page: 'materials-admin' }],
-  },
-  {
-    id: 'exams',
-    label: 'Exam',
-    icon: 'exam',
-    children: [
-      { id: 'exam-check', label: 'Exam Check by Modul', page: 'exam-check' },
-      { id: 'final-exam', label: 'Final Exam', page: 'final-exam' },
-    ],
-  },
+  { id: 'materials', label: 'Materi RPL', icon: 'book', page: 'materials-admin' },
+  { id: 'exam-check', label: 'Exam Check by Modul', icon: 'exam', page: 'exam-check' },
+  { id: 'final-exam', label: 'Final Exam', icon: 'exam', page: 'final-exam' },
   { id: 'profile', label: 'Profil', icon: 'profile', page: 'profile' },
 ];
 
@@ -43,40 +30,16 @@ export default function InstructorSidebar({ activeItem = 'dashboard', onNavigate
 
       <nav className="instructor-sidebar-nav" aria-label="Navigasi pengajar">
         {navigation.map((item) => (
-          <div className="instructor-nav-group" key={item.id}>
-            <button
-              type="button"
-              className={`instructor-nav-item${
-                activeItem === item.id ||
-                (item.id === 'exams' && ['exam-check', 'final-exam'].includes(activeItem))
-                  ? ' is-active'
-                  : ''
-              }`}
-              aria-current={
-                activeItem === item.id ||
-                (item.id === 'exams' && ['exam-check', 'final-exam'].includes(activeItem))
-                  ? 'page'
-                  : undefined
-              }
-              onClick={() => item.page && onNavigate?.(item.page)}
-              disabled={!item.page}
-              title={item.page ? undefined : 'Menu belum tersedia'}
-            >
-              <NavigationIcon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-            {item.children?.map((child) => (
-              <button
-                type="button"
-                className={`instructor-nav-subitem${activeItem === child.id ? ' is-active' : ''}`}
-                key={child.id}
-                onClick={() => child.page && onNavigate?.(child.page)}
-                disabled={!child.page}
-              >
-                {child.label}
-              </button>
-            ))}
-          </div>
+          <button
+            type="button"
+            className={`instructor-nav-item${activeItem === item.id ? ' is-active' : ''}`}
+            key={item.id}
+            aria-current={activeItem === item.id ? 'page' : undefined}
+            onClick={() => onNavigate?.(item.page)}
+          >
+            <NavigationIcon name={item.icon} />
+            <span>{item.label}</span>
+          </button>
         ))}
       </nav>
 

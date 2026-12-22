@@ -1,0 +1,334 @@
+.student-invitations-main {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.student-invitations-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px clamp(18px, 2.4vw, 30px) 28px;
+}
+
+.student-invitations-heading h1 {
+  margin: 0 0 3px;
+  color: #1d3e72;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 700;
+}
+
+.student-invitations-heading p {
+  margin: 0;
+  color: #7a8eac;
+  font-size: 11px;
+}
+
+.student-invitations-error,
+.student-invitations-notice {
+  margin: 0;
+}
+
+.student-invitations-notice {
+  border: 1px solid #d3efdf;
+  border-radius: 8px;
+  padding: 10px 13px;
+  background: #ebf8f0;
+  color: #3c8060;
+  font-size: 11px;
+}
+
+.student-invitations-layout {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.65fr) minmax(220px, .65fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.student-invitation-inbox,
+.student-invitation-guide {
+  min-width: 0;
+  border: 1px solid #e4edf9;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(45 86 143 / 5%);
+}
+
+.student-invitation-inbox {
+  padding: 15px 16px;
+}
+
+.student-invitation-inbox-heading {
+  border-bottom: 1px solid #eaf0f8;
+  padding: 0 0 12px;
+}
+
+.student-invitation-inbox-heading h2,
+.student-invitation-guide h2 {
+  margin: 0;
+  color: #284a78;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.student-invitation-inbox-heading p {
+  margin: 3px 0 0;
+  color: #8296b2;
+  font-size: 10px;
+}
+
+.student-invitation-profile-setup {
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid #eaf0f8;
+  padding: 12px 0;
+}
+
+.student-invitation-profile-setup label {
+  color: #284a78;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.student-invitation-profile-setup p {
+  margin: 0;
+  color: #8296b2;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.student-invitation-profile-setup select {
+  width: min(100%, 260px);
+  min-height: 34px;
+  border: 1px solid #d5e2f4;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #fff;
+  color: #315783;
+  font: inherit;
+  font-size: 11px;
+}
+
+.student-invitation-list {
+  display: grid;
+}
+
+.student-invitation-item {
+  display: grid;
+  justify-items: center;
+  border-bottom: 1px solid #edf2f8;
+  padding: 22px 10px 19px;
+  text-align: center;
+}
+
+.student-invitation-item:last-child {
+  border-bottom: 0;
+}
+
+.student-invitation-icon,
+.student-invitation-empty-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #dceaff;
+  border-radius: 50%;
+  background: #edf5ff;
+  color: #1680ff;
+}
+
+.student-invitation-icon {
+  margin-bottom: 8px;
+  padding: 8px;
+}
+
+.student-invitation-icon svg,
+.student-invitation-empty-icon svg,
+.student-invitation-guide h2 svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.student-invitation-item h3,
+.student-invitation-empty h3 {
+  margin: 0;
+  color: #284a78;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-invitation-item > p {
+  margin: 5px 0 0;
+  color: #8296b2;
+  font-size: 10px;
+}
+
+.student-invitation-item > p strong {
+  color: #627b9f;
+  font-weight: 600;
+}
+
+.student-invitation-institution {
+  margin-top: 3px;
+  color: #91a1b7;
+  font-size: 9px;
+}
+
+.student-invitation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.student-invitation-button {
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.student-invitation-button.is-primary {
+  border-color: #087bfa;
+  background: #087bfa;
+  color: #fff;
+}
+
+.student-invitation-button.is-primary:hover:not(:disabled) {
+  border-color: #006ee6;
+  background: #006ee6;
+}
+
+.student-invitation-button.is-secondary {
+  border-color: #cbdcf1;
+  background: #fff;
+  color: #53749d;
+}
+
+.student-invitation-button.is-secondary:hover:not(:disabled) {
+  background: #f3f8ff;
+}
+
+.student-invitation-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.student-invitation-state,
+.student-invitation-empty {
+  display: grid;
+  min-height: 148px;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  color: #8295af;
+  text-align: center;
+}
+
+.student-invitation-empty {
+  padding: 18px 10px;
+}
+
+.student-invitation-empty-icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  padding: 9px;
+}
+
+.student-invitation-empty p {
+  margin: 0;
+  font-size: 10px;
+}
+
+.student-invitation-guide {
+  padding: 15px 14px;
+}
+
+.student-invitation-guide h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.student-invitation-guide h2 svg {
+  width: 16px;
+  height: 16px;
+  color: #1680ff;
+}
+
+.student-invitation-guide ol {
+  display: grid;
+  gap: 11px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-invitation-guide li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+}
+
+.student-invitation-guide li > span {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf3ff;
+  color: #287bdc;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.student-invitation-guide li p {
+  margin: 0;
+  color: #788eab;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 950px) {
+  .student-invitations-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(205px, .8fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .student-invitations-main {
+    min-height: calc(100vh - 52px);
+  }
+
+  .student-invitations-content {
+    gap: 12px;
+    padding: 16px 13px calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .student-invitations-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .student-invitation-inbox,
+  .student-invitation-guide {
+    padding: 13px;
+  }
+}

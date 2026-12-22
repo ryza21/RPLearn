@@ -298,9 +298,11 @@ export default function InstructorExamPage({ initialUser, onLogout, onNavigate, 
                       <aside className="instructor-exam-card instructor-exam-info-card">
                         <h2>Informasi ujian</h2>
                         <dl>
-                          <div><dt>Format</dt><dd>{selectedModule.title}</dd></div>
+                          <div>
+                            <dt>Format</dt>
+                            <dd>{formatNumber(selectedModule.total_questions)} soal</dd>
+                          </div>
                           <div><dt>Durasi</dt><dd>{formatNumber(selectedModule.duration_minutes)} menit</dd></div>
-                          <div><dt>Nilai lulus</dt><dd>{formatNumber(selectedModule.passing_score)}</dd></div>
                         </dl>
                         <button
                           type="button"

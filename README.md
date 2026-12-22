@@ -75,9 +75,28 @@ IMK---Aplikasi-Pembelajaran-Rekayasa-Perangkat-Lunak/
 # Jalankan migrasi tabel skema RPLearn
 npm run db:migrate
 
-# Masukkan 12 materi pertemuan, ujian, dan soal awal
+# Masukkan data awal hanya di lingkungan lokal (PowerShell)
+$env:ENABLE_DEMO_SEED = 'true'
 npm run db:seed
+Remove-Item Env:ENABLE_DEMO_SEED
 ```
+
+Seed menolak berjalan jika `NODE_ENV=production` dan memerlukan izin eksplisit melalui `ENABLE_DEMO_SEED=true`.
+Setelah seeding lokal, akun Mentor RPLearn yang aktif dan disetujui tersedia:
+
+- Email: `mentorrplearn@rplearn.ac.id`
+- Kata sandi: `password123`
+
+Akun ini sudah aktif, terverifikasi, dan disetujui untuk menguji alur undangan di lingkungan lokal. Jangan gunakan kredensial ini di production.
+
+Akun Pelajar simulasi setelah seeding:
+
+- `siswa_smk_01@rplearn.ac.id` — Siswa SMK
+- `siswa_sma_01@rplearn.ac.id` — Siswa SMA
+- `mahasiswa_01@rplearn.ac.id` — Mahasiswa
+- Kata sandi semua akun: `password123`
+
+Akun Pelajar ini hanya untuk data simulasi lokal dan ditautkan ke Mentor RPLearn. Nama tampilan menggunakan label jenis pelajar; email tetap menjadi username untuk login.
 
 ### 3. Menjalankan Backend & Frontend
 Buka 2 terminal:

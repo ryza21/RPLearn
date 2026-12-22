@@ -741,6 +741,125 @@ test('ROLE 07: Mentor membuat undangan, validasi kode (valid/revoked/expired), r
   student2Token = (await s2Login.json()).data.token;
 });
 
+test('ROLE 07a: Pelajar melihat, menerima, dan menolak undangan email secara terisolasi', async () => {
+  const createInvitation = async (mentorToken, email) => {
+    const response = await fetch(`${baseUrl}/api/mentor/invitations`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${mentorToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ student_email: email }),
+    });
+    assert.equal(response.status, 201);
+    return (await response.json()).data;
+  };
+
+  const acceptanceInvitation = await createInvitation(mentor1Token, student1Email);
+  const studentInbox = await fetch(`${baseUrl}/api/student/invitations`, {
+    headers: { Authorization: `Bearer ${student1Token}` },
+  });
+  assert.equal(studentInbox.status, 200);
+  const inboxData = (await studentInbox.json()).data;
+  assert.ok(inboxData.some((invitation) => invitation.id === acceptanceInvitation.id));
+
+  const otherStudentInbox = await fetch(`${baseUrl}/api/student/invitations`, {
+    headers: { Authorization: `Bearer ${student2Token}` },
+  });
+  assert.equal(otherStudentInbox.status, 200);
+  assert.ok(!(await otherStudentInbox.json()).data.some(
+    (invitation) => invitation.id === acceptanceInvitation.id
+  ));
+
+  const acceptResponse = await fetch(
+    `${baseUrl}/api/student/invitations/${acceptanceInvitation.id}/accept`,
+    { method: 'POST', headers: { Authorization: `Bearer ${student1Token}` } }
+  );
+  assert.equal(acceptResponse.status, 200);
+  assert.equal((await acceptResponse.json()).data.status, 'used');
+
+  const rejectionInvitation = await createInvitation(mentor2Token, student1Email);
+  const rejectResponse = await fetch(
+    `${baseUrl}/api/student/invitations/${rejectionInvitation.id}/reject`,
+    { method: 'POST', headers: { Authorization: `Bearer ${student1Token}` } }
+  );
+  assert.equal(rejectResponse.status, 200);
+  assert.equal((await rejectResponse.json()).data.status, 'rejected');
+
+  const rejectedInvitation = await query(
+    'SELECT status FROM mentor_invitations WHERE id = $1',
+    [rejectionInvitation.id]
+  );
+  assert.equal(rejectedInvitation.rows[0].status, 'rejected');
+});
+
+test('ROLE 07b: Pelajar lama melengkapi jenis profil saat menerima undangan', async () => {
+  const email = `pelajar_lama_${RUN_ID}@rplearn.ac.id`;
+  const registrationResponse = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Pelajar Lama',
+      email,
+      password: 'Password123!',
+    }),
+  });
+  assert.equal(registrationResponse.status, 201);
+  const registration = (await registrationResponse.json()).data;
+  createdUserIds.push(registration.user.id);
+
+  const invitationResponse = await fetch(`${baseUrl}/api/mentor/invitations`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${mentor1Token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ student_email: email }),
+  });
+  assert.equal(invitationResponse.status, 201);
+  const invitation = (await invitationResponse.json()).data;
+
+  const inboxResponse = await fetch(`${baseUrl}/api/student/invitations`, {
+    headers: { Authorization: `Bearer ${registration.token}` },
+  });
+  assert.equal(inboxResponse.status, 200);
+  const inbox = (await inboxResponse.json()).data;
+  assert.equal(inbox.find((item) => item.id === invitation.id).has_student_profile, false);
+
+  const incompleteAcceptResponse = await fetch(
+    `${baseUrl}/api/student/invitations/${invitation.id}/accept`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${registration.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+    }
+  );
+  assert.equal(incompleteAcceptResponse.status, 400);
+
+  const acceptResponse = await fetch(
+    `${baseUrl}/api/student/invitations/${invitation.id}/accept`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${registration.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ student_type: 'school' }),
+    }
+  );
+  assert.equal(acceptResponse.status, 200);
+
+  const profile = await query(
+    'SELECT student_type, mentor_id FROM student_profiles WHERE user_id = $1',
+    [registration.user.id]
+  );
+  assert.equal(profile.rows[0].student_type, 'school');
+  assert.equal(profile.rows[0].mentor_id, mentor1Id);
+});
+
 // =========================================================================
 // D. RBAC, OWNERSHIP & DATA ISOLATION SECURITY TESTS
 // =========================================================================

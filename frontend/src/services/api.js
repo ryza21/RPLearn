@@ -284,6 +284,32 @@ export const api = {
     return data;
   },
 
+  async getStudentInvitations() {
+    const res = await fetch(`${API_BASE}/student/invitations`, {
+      headers: { ...getAuthHeader() },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Gagal memuat undangan masuk.');
+    return data;
+  },
+
+  async respondToStudentInvitation(invitationId, action, studentType) {
+    if (!['accept', 'reject'].includes(action)) {
+      throw new Error('Tindakan undangan tidak valid.');
+    }
+
+    const res = await fetch(`${API_BASE}/student/invitations/${invitationId}/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(action === 'accept' && studentType
+        ? { student_type: studentType }
+        : {}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Gagal memperbarui undangan.');
+    return data;
+  },
+
   async getMentorInvitations() {
     const res = await fetch(`${API_BASE}/mentor/invitations`, {
       headers: { ...getAuthHeader() },

@@ -14,7 +14,7 @@
 .instructor-content {
   display: grid;
   width: min(1360px, 100%);
-  gap: 14px;
+  gap: 16px;
   margin: 0 auto;
   padding: 28px clamp(22px, 3.5vw, 48px) 36px;
 }
@@ -45,43 +45,43 @@
 .instructor-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .instructor-stat-card {
   display: grid;
-  min-height: 104px;
+  min-height: 112px;
   align-content: center;
-  gap: 6px;
+  gap: 8px;
   border: 1px solid #e6edf6;
   border-radius: 9px;
-  padding: 16px 19px;
+  padding: 18px 21px;
   background: #fff;
   box-shadow: 0 2px 7px rgb(34 76 129 / 4%);
 }
 
 .instructor-stat-card > span {
   color: #7890ae;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .instructor-stat-card strong {
   color: #2e5a92;
-  font-size: 25px;
+  font-size: 27px;
   line-height: 1.1;
 }
 
 .instructor-stat-card small {
   color: #a0aec0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .instructor-dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, .85fr);
   align-items: start;
-  gap: 16px;
+  gap: 18px;
 }
 
 .instructor-module-panel,
@@ -89,7 +89,7 @@
   min-width: 0;
   border: 1px solid #e6edf6;
   border-radius: 9px;
-  padding: 18px;
+  padding: 20px;
   background: #fff;
   box-shadow: 0 2px 7px rgb(34 76 129 / 4%);
 }
@@ -98,25 +98,25 @@
 .instructor-quick-panel h2 {
   margin: 0;
   color: #315783;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .instructor-section-heading p,
 .instructor-quick-panel > p {
-  margin: 5px 0 15px;
+  margin: 6px 0 16px;
   color: #8b9db4;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
 .instructor-module-list {
   display: grid;
-  gap: 15px;
+  gap: 17px;
 }
 
 .instructor-module-list article {
   display: grid;
-  gap: 7px;
+  gap: 9px;
 }
 
 .instructor-module-label {
@@ -130,7 +130,7 @@
 .instructor-module-label strong {
   min-width: 0;
   color: #49688f;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -139,12 +139,12 @@
 .instructor-module-label span {
   flex: 0 0 auto;
   color: #8a9db7;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .instructor-progress-track {
-  height: 8px;
+  height: 9px;
   overflow: hidden;
   border-radius: 99px;
   background: #e9eff7;
@@ -160,7 +160,7 @@
 
 .instructor-quick-panel {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .instructor-quick-panel > p {
@@ -170,12 +170,12 @@
 .instructor-quick-panel > button {
   display: grid;
   min-width: 0;
-  grid-template-columns: 34px minmax(0, 1fr) 14px;
+  grid-template-columns: 38px minmax(0, 1fr) 16px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   border: 1px solid #e8eef7;
   border-radius: 7px;
-  padding: 10px;
+  padding: 12px;
   background: #fff;
   color: #4a678b;
   font: inherit;
@@ -188,13 +188,13 @@
 
 .instructor-quick-icon {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   border-radius: 7px;
   background: #edf5ff;
   color: #3281df;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .instructor-quick-panel button > span:nth-child(2) {
@@ -205,20 +205,20 @@
 
 .instructor-quick-panel button strong {
   color: #48678e;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .instructor-quick-panel button small {
   overflow: visible;
   color: #93a4ba;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .instructor-quick-panel button > i {
   color: #9aacc2;
-  font-size: 19px;
+  font-size: 20px;
   font-style: normal;
 }
 
@@ -226,14 +226,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: 17px;
+  gap: 7px;
+  margin-top: 19px;
 }
 
 .instructor-module-pagination button {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   border: 1px solid #edf1f7;
   border-radius: 7px;
@@ -241,7 +241,7 @@
   background: #fff;
   color: #7086a3;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -264,7 +264,7 @@
   border-top: 1px solid #edf2f8;
   padding: 20px 4px 5px;
   color: #8799b1;
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -284,8 +284,8 @@
   }
 
   .instructor-content {
-    gap: 11px;
-    padding: 18px 14px 26px;
+    gap: 12px;
+    padding: 20px 14px 28px;
   }
 
   .instructor-page-heading h1 {
@@ -298,7 +298,7 @@
 
   .instructor-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
+    gap: 9px;
   }
 
   .instructor-stat-card:last-child {
@@ -306,21 +306,21 @@
   }
 
   .instructor-stat-card {
-    min-height: 88px;
-    padding: 11px;
+    min-height: 92px;
+    padding: 12px;
   }
 
   .instructor-stat-card strong {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .instructor-stat-card > span {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .instructor-module-panel,
   .instructor-quick-panel {
-    padding: 15px;
+    padding: 16px;
   }
 
   .instructor-module-label {
@@ -328,11 +328,11 @@
   }
 
   .instructor-module-label strong {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .instructor-module-label span {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .instructor-module-pagination {
