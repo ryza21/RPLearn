@@ -43,19 +43,10 @@ export async function getGoogleProfileFromAuthorizationCode(code) {
     throw err;
   }
 
-  let redirectUri;
-  try {
-    redirectUri = new URL(env.FRONTEND_URL).origin;
-  } catch {
-    const err = new Error('URL frontend untuk pertukaran token Google tidak valid.');
-    err.status = 503;
-    throw err;
-  }
-
   try {
     const { tokens } = await getOAuthClient().getToken({
       code: code.trim(),
-      redirect_uri: redirectUri,
+      redirect_uri: 'postmessage',
     });
     if (!tokens.id_token) throw new Error('Google tidak mengembalikan ID token.');
     return verifyGoogleIdToken(tokens.id_token);
@@ -281,7 +272,7 @@ async function authenticateGoogleProfile(
           throw err;
         }
 
-        // Cegah account takeover jika akun local belum memverifikasi email sebelumnya (kecuali student pending yang emailnya cocok? Tidak: untuk keamanan maksimal, akun existing harus sudah email_verified_at terisi!)
+        // Cegah account takeover jika akun local belum memverifikasi email sebelumnya
         if (!candidate.email_verified_at) {
           await client.query('ROLLBACK');
           const err = new Error('Verifikasi email akun RPLearn Anda terlebih dahulu sebelum menautkan Login dengan Google.');
